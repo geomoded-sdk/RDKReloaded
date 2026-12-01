@@ -13,6 +13,13 @@ dotnet run --project tests/RdkReloaded.Tests -c Release
 The tests are an executable test harness rather than `dotnet test`; this deliberately keeps the base project dependency-free.
 The repository also includes a Windows GitHub Actions verification workflow that installs the .NET 10 SDK, builds Release, and runs the same harness.
 
+If a temporary/local SDK causes analyzer or worker contention, use the isolated verifier (this does not change CI policy):
+
+```powershell
+$env:RDK_DOTNET = 'C:\path\to\dotnet.exe'
+./scripts/verify-dotnet-isolated.ps1 -Configuration Release
+```
+
 Run the demos:
 
 ```powershell
