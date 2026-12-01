@@ -26,7 +26,21 @@ static RdkDiscoveryResult discovery;
 static char discovery_status[128];
 static RdkPreferences preferences;
 
-static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, int quick_menu, const char *status)
+static void draw_library_rows(uint32_t selected)
+{
+	if (discovery.candidate_count == 0) {
+		xsdk_text_draw(64, 406, 1, 0xFF9EA7A8, "No XEX2 candidates loaded. Press A to scan configured locations.");
+		return;
+	}
+	const uint32_t first = selected < 8 ? 0 : selected - 7;
+	for (uint32_t row = 0; row < 8 && first + row < discovery.candidate_count; ++row) {
+		const uint32_t index = first + row;
+		xsdk_text_draw(64, 406 + (int32_t)(row * 24), 1, index == selected ? 0xFF107C10 : 0xFFFFFFFF, discovery.candidates[index].path);
+	}
+	xsdk_text_draw(64, 606, 1, 0xFF9EA7A8, "XEX2 signature verified only; title type and launch support remain unverified.");
+}
+
+static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, const char *status)
 {
 	xsdk_gpu_set_target(width, height);
 	xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
@@ -36,6 +50,7 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, i
 	xsdk_text_draw(64, 286, 1, 0xFFFFFFFF, sections[selected]);
 	xsdk_text_draw(64, 326, 1, 0xFF9EA7A8, status);
 		xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "Candidates are never treated as launchable until a verified adapter confirms it.");
+	if (selected == 1) draw_library_rows(library_selected);
 	if (quick_menu) {
 		xsdk_text_draw(768, 246, 1, 0xFF107C10, "QUICK MENU");
 		xsdk_text_draw(768, 286, 1, 0xFFFFFFFF, "HOME");
@@ -48,6 +63,7 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, i
 static int run_dashboard(uint32_t width, uint32_t height)
 {
 	uint32_t selected = preferences.selected_section;
+	uint32_t library_selected = 0;
 	uint16_t previous_buttons = 0;
 	int quick_menu = 0;
 	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
@@ -66,10 +82,15 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			selected = selected == 0 ? (uint32_t)(sizeof sections / sizeof sections[0] - 1) : selected - 1;
 		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
 			selected = (selected + 1) % (sizeof sections / sizeof sections[0]);
+		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_UP && library_selected > 0)
+			library_selected--;
+		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
+			library_selected++;
 		if (!quick_menu && pressed & INPUT_GAMEPAD_A) {
 			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
 			else if (selected == 1) {
 				(void)rdk_discover_configured_xex2("game:/rdk-reloaded-scan.cfg", &discovery);
+				library_selected = 0;
 				(void)snprintf(discovery_status, sizeof discovery_status, "Library scan found %u XEX2 candidate(s), %u invalid .xex file(s).", (unsigned)discovery.candidate_count, (unsigned)discovery.invalid_xex);
 				status = discovery_status;
 			}
@@ -89,7 +110,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			return 1;
 		}
 
-		draw_dashboard(width, height, selected, quick_menu, status);
+		draw_dashboard(width, height, selected, library_selected, quick_menu, status);
 		xsdk_gpu_resolve(address, width, height, RDK_BACKGROUND_ARGB);
 		xsdk_present_end();
 	}
