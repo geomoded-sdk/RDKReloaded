@@ -34,6 +34,10 @@ scan=usb0:/RDKLibrary
 
 Missing drives/paths are skipped. The current bootstrap limits recursion to eight levels and retained candidates to 64, so it remains bounded on console hardware.
 
+## Launch safety
+
+The XEX contains a verified xsdk launch adapter, but the current UI does **not** invoke it. The adapter accepts only a selected discovery candidate after an explicit confirmation flow is implemented, blocks common critical system executable names, and uses `xsdk_launch()` with no launch data. It is deliberately dormant until controller confirmation, return-path handling and target-console validation are added.
+
 ## Verification path
 
 1. Inspect the build output and the title log generated beside the XEX.

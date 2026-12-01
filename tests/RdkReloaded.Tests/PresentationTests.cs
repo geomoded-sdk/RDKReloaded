@@ -11,7 +11,8 @@ static class PresentationTests
         ("presentation library confirm toggles favorite without launching", LibraryFavoriteIntent),
         ("presentation empty provider stays visibly unavailable", EmptyProviderIsHonest),
         ("Xbox 360 layout stays within the overscan-safe 720p surface", Xbox360LayoutIsSafe),
-        ("Xbox 360 tile viewport bounds focus without allocations", Xbox360ViewportBoundsFocus)
+        ("Xbox 360 tile viewport bounds focus without allocations", Xbox360ViewportBoundsFocus),
+        ("Xbox 360 library result list bounds selection and remains honest", XboxLibraryResultListIsBounded)
     ];
 
     static Task SettingsToggles()
@@ -116,6 +117,27 @@ static class PresentationTests
         Assert(viewport.FocusedIndex == 19 && viewport.FirstVisibleIndex == 12, "viewport did not retain final focused item");
         var empty = Xbox360TileViewport.Create(itemCount: 0, focusedIndex: 42, visibleCapacity: 0);
         Assert(empty.FirstVisibleIndex == 0 && empty.FocusedIndex == 0 && empty.VisibleCapacity == 1, "empty viewport was not safely bounded");
+        return Task.CompletedTask;
+    }
+
+    static Task XboxLibraryResultListIsBounded()
+    {
+        var library = new XboxLibraryResults();
+        Assert(library.Frame.SourceState == XboxLibrarySourceState.Unavailable && library.Frame.CandidateCount == 0,
+            "library should begin unavailable without a source");
+        library.BeginScan();
+        Assert(library.Frame.SourceState == XboxLibrarySourceState.Scanning, "scan state was not surfaced");
+        library.ReplaceResults(Enumerable.Range(0, 10).Select(index =>
+            new XboxLibraryResult($"id-{index}", $"Candidate {index}", index == 0 ? XboxLibraryResultState.XexSignatureVerified : XboxLibraryResultState.Candidate,
+                index == 0 ? "XEX2 signature verified; launch support remains unverified." : "Candidate path only.")));
+        for (var index = 0; index < 12; index++) library.MoveSelection(1);
+        var frame = library.Frame;
+        Assert(frame.SourceState == XboxLibrarySourceState.Ready && frame.CandidateCount == 10, "candidate count was not exposed");
+        Assert(frame.SelectedIndex == 9 && frame.FirstVisibleIndex == 2 && frame.VisibleCount == 8, "visible result window was not bounded");
+        Assert(library.SelectedResult?.State == XboxLibraryResultState.Candidate, "selected result state changed unexpectedly");
+        library.SetUnavailable("Storage adapter disconnected.");
+        Assert(library.Frame.SourceState == XboxLibrarySourceState.Unavailable && library.Frame.Status.Contains("disconnected", StringComparison.OrdinalIgnoreCase),
+            "unavailable state was not surfaced");
         return Task.CompletedTask;
     }
 

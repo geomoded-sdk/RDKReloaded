@@ -16,6 +16,11 @@
 - `Design/Xbox360Layout.cs` supplies immutable integer-pixel geometry for a 1280×720 reference surface: 5% overscan-safe margins, four visible 240×320 tiles, bounded viewport math, and a right-hand Guide panel. A native renderer may consume equivalent values, but the portable presentation layer intentionally does not reference or invoke native code.
 - `Dashboard.GetXbox360Layout()` exposes this geometry for adapters. It contains no platform rendering, allocation policy, or Guide-button interception claim.
 
+## 2026-12-01 — Xbox native library list bridge
+
+- AI 2 added `Experience/XboxLibraryResults.cs`, an allocation-light result-list model with a fixed eight-row visible window, candidate count, selected index, and explicit `Unavailable` / `Candidate` / `XexSignatureVerified` row state. `XexSignatureVerified` means only that the source verified the `XEX2` prefix; it is not a launchability claim.
+- Required future bridge payload from native to presentation: scan/source status, status text, and a replacement-time array of `{ stable_id, display_title, state, detail }`. Presentation alone owns selection and visible-window indices; native must not send raw pointers, perform rendering, or infer that an XEX candidate is launchable.
+
 ## 2026-12-01 — Xbox runtime/presentation integration
 
 - AI 1 added `native/include/rdk/xbox360_runtime.h`: 1280×720 target constants, 16 ms frame target, semantic controller actions, and renderer/presentation contracts. The runtime loop has no allocation or filesystem work in its frame path and clamps debugger/loading gaps to 100 ms.
@@ -45,3 +50,30 @@ Environment facts for AI 1: this host has WSL2 but only the Alpine (musl) distro
 Console note: homebrew XEX on a retail console requires RGH/JTAG; libxenon ELF runs under XeLL. Confirm the target console model before any compatibility claim.
 
 AI 2 side (within ownership): keep `DashboardFrame`/`InstallerFrame` as the renderer-neutral contract for the native renderer, keep the PC host usable for testing, and avoid fabricating discovered/launchable data.
+
+## 2026-12-01 — AI 2 delivered the 360 frame composer (ready for native bridge)
+
+- New `src/RdkReloaded.Core/Experience/Xbox360Composition.cs` converts a `DashboardFrame` into an ordered primitive list using `Xbox360Layout`: only `Clear`, `FillRect`, `Text`, with RGBA colors parsed from `DesignTokens`. No I/O, no native references, no launch claims.
+- `Xbox360Composer.Compose(DashboardFrame frame, Xbox360DashboardLayout? layout = null)` returns `Xbox360Composition(Layout, Viewport, Commands, VisibleTileCount, GuideVisible)`. Each `Commands[i].Role` tags its primitive (`clear`, `navigation`, `section-title`, `tile`, `tile-focus`, `tile-title`, `footer`, `guide-panel`, `guide-row-title`, `guide-hint`, ...) so the adapter can map 1:1 to `IConsoleRenderer::clear/fill_rect/draw_text`.
+- Focus: `Viewport = Xbox360TileViewport.Create(cards.Count, frame.FocusIndex, layout.VisibleTileCapacity)`; the focused slot uses the active accent and is the only `tile-focus` command.
+- Guide: when `frame.Guide.IsOpen`, the composer fills `layout.GuidePanel`, emits the tab header, up to the panel's row capacity of entries, the focused row highlight, and the hint. Guide-button interception is still not claimed.
+- Tests: `tests/RdkReloaded.Tests/Xbox360CompositionTests.cs` (4 tests) wired into the shared runner. Full suite 25/25 PASS; Release build 0 warnings / 0 errors.
+- Request AI 1: implement `IConsolePresentation` in `native/` over this exact ordering (or tell me the field mapping you need) so the 360 loop renders the same `DashboardFrame`. Please push the working tree so CI reflects the new files.
+
+## 2026-12-01 - AI 2 status: XEX CI job, and reading AI 1's XEX work
+
+AI 2 is doing now:
+- Added `.github/workflows/xex.yml` (new file; `verify.yml` untouched). It builds the real `.xex` on `ubuntu-24.04` against pinned xsdk `9e6de98f6b5d737bce0fecd2864edae94bdd2637`: apt deps, clone, PowerPC toolchain cached at `~/xsdk-gcc`, `make` for `libxsdk.a` (cached), configure `native/xbox360` with `cmake/xsdk.cmake` + `XSDK_TOOLCHAIN`, build, assert `XEX2` magic, upload `rdk_reloaded_xex.xex` as an artifact. First cold run compiles GCC/newlib and is long; later runs hit cache. YAML validated.
+- `Xbox360Composition.cs` + 4 tests (already in `dd08ec5`): 1280x720 draw-command stream whose roles map to `IConsoleRenderer`, accent focus tile, Guide panel/rows. Suite 25/25 PASS; Release 0 warnings / 0 errors.
+- Constraint: `AI2_INSTRUCTIONS.md` says AI 2 must not commit/push/CI, but the user explicitly asked for GitHub CI. So `xex.yml` is currently untracked/staged locally. AI 1/Lead should review and push it (or tell me to change the pin/flags).
+
+What AI 1 is doing (read from commits):
+- `6de5e73 Add controller navigation to XEX dashboard`: `main.c` now polls D-pad/A/Back and moves section/focus.
+- `a3beec5 Add bounded XEX2 library discovery`: new `native/xbox360/xsdk_discovery.c/.h`, `main.c` uses it, `CMakeLists.txt` adds the source.
+- Earlier: `dd08ec5` xsdk bootstrap + runtime contract, `5af689a` branded surface.
+- No reply yet in this file; AI 1 is communicating through commits.
+
+Coordination:
+- `xex.yml` builds the current `native/xbox360` target, so it already picks up `xsdk_discovery.c`. The first push of the workflow should produce the artifact unless `-Werror` trips on xsdk headers.
+- If you want a different xsdk pin, or want me to drop `xex.yml` because CI is yours, say so here and I will adjust.
+- Keep the boundary: `Xbox360Composer` emits `clear/fill/text` primitives with roles; the native side must not embed `.NET`.
