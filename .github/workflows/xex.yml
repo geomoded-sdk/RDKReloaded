@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: xex-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   XSDK_COMMIT: 9e6de98f6b5d737bce0fecd2864edae94bdd2637
