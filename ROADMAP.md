@@ -19,11 +19,12 @@ The initial repository contained only a 13-byte `README.md`; there were no sourc
 - [x] Controller-first PC dashboard host with an original Guide, library search/category/favorites presentation, explicit unavailable states, and keyboard fallback.
 - [x] Xbox-oriented native frame loop with 720p design constraints, semantic controller input, renderer contract, frame-hitch clamping, and host regression coverage.
 - [x] Native XSDK XEX bootstrap with bounded GPU rectangle batches, dark hero/tile rail, green focus ring, original Guide surface, XEX2 candidate inspection, safe launch confirmation, and title-local preferences.
+- [x] Native XEX installer demonstration: blue setup surface, controller-selectable Install/Exit/About, a cancellable preparation/progress flow, and an explicit no-system-change disclosure.
 
 ## Next priorities
 
 1. Run the pinned XSDK XEX build and validate the generated title on controlled RGH/JTAG hardware.
-2. Complete the native installer surface and map the whole portable `DashboardFrame`/`InstallerFrame` composition one-to-one with 360-safe fonts, texture budgets, and frame pacing.
+2. Map the whole portable `DashboardFrame`/`InstallerFrame` composition one-to-one with 360-safe fonts, texture budgets, and frame pacing.
 3. Implement an `IStorageProvider`, secure persisted library cache, and supported controller adapter on documented target APIs.
 4. Validate application launch behavior through a target-specific `IApplicationLauncher`; retain the fallback if Guide cannot be captured.
 5. Add documented patch modules only against non-critical, version-locked fixtures with output verification.

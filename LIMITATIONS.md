@@ -10,7 +10,7 @@
 
 ## Installation
 
-The installer is a clearly labelled state-machine simulation. It never changes firmware, dashboard files, console settings, screen brightness, or hardware color configuration. Its progress represents simulated preparation phases, not a successful real console installation.
+The installer is a clearly labelled state-machine simulation in both the host and native XEX surfaces. It never changes firmware, dashboard files, console settings, screen brightness, or hardware color configuration. Its progress represents simulated preparation phases, not a successful real console installation.
 
 ## Console status
 

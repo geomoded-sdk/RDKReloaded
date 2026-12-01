@@ -25,6 +25,14 @@ enum {
 	RDK_BEGIN_TIMEOUT_MS = 5000,
 };
 
+typedef enum {
+	RDK_VIEW_DASHBOARD,
+	RDK_VIEW_INSTALLER_SETUP,
+	RDK_VIEW_INSTALLER_PREPARING,
+	RDK_VIEW_INSTALLER_PROGRESS,
+	RDK_VIEW_INSTALLER_COMPLETE,
+} RdkView;
+
 static RdkDiscoveryResult discovery;
 static char discovery_status[128];
 static RdkPreferences preferences;
@@ -57,7 +65,7 @@ static void draw_library_rows(uint32_t selected)
 	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_FOOTER_Y - 18, 1, RDK_UI_TEXT_MUTED, "XEX2 signature verified only; title type and launch support remain unverified.");
 }
 
-static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, int launch_armed, const char *status)
+static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t home_selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, int launch_armed, const char *status)
 {
 	xsdk_gpu_set_target(width, height);
 	/* Preserve the exact, bounded primitive order used by the host composition: dark navigation,
@@ -73,9 +81,9 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 			const RdkUiRect tile = RDK_UI_TILES[index];
 			const int32_t rail_x = tile.x + 32;
 			const int32_t rail_y = hero_bottom + 22;
-			const uint32_t border = selected == 0 && index == 0 ? RDK_UI_FOCUS_RING : RDK_UI_SURFACE;
+			const uint32_t border = selected == 0 && index == home_selected ? RDK_UI_FOCUS_RING : RDK_UI_SURFACE;
 			rdk_renderer_fill(&renderer, rail_x, rail_y, tile.width, tile.height, border);
-			rdk_renderer_fill(&renderer, rail_x + 3, rail_y + 3, tile.width - 6, tile.height - 6, selected == 0 && index == 0 ? RDK_UI_SURFACE_RAISED : RDK_UI_SURFACE);
+			rdk_renderer_fill(&renderer, rail_x + 3, rail_y + 3, tile.width - 6, tile.height - 6, selected == 0 && index == home_selected ? RDK_UI_SURFACE_RAISED : RDK_UI_SURFACE);
 		}
 		if (selected != 0)
 			rdk_renderer_fill(&renderer, RDK_UI_CONTENT_X, hero_bottom + 22, RDK_UI_CONTENT_W, 300, RDK_UI_SURFACE);
@@ -97,10 +105,10 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 84, 1, RDK_UI_TEXT_MUTED, status);
 	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 116, 1, RDK_UI_TEXT_MUTED, "Independent Xbox 360 homebrew dashboard. No system component is modified.");
 	if (selected == 0) {
-		xsdk_text_draw(RDK_UI_TILES[0].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_FOCUS_RING, "[ INSTALL EXPERIENCE ]");
-		xsdk_text_draw(RDK_UI_TILES[1].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ XEX LIBRARY ]");
-		xsdk_text_draw(RDK_UI_TILES[2].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ SAFE TOOLS ]");
-		xsdk_text_draw(RDK_UI_TILES[3].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ SYSTEM STATUS ]");
+		xsdk_text_draw(RDK_UI_TILES[0].x + 44, RDK_UI_CONTENT_Y + 174, 1, home_selected == 0 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "INSTALL EXPERIENCE");
+		xsdk_text_draw(RDK_UI_TILES[1].x + 44, RDK_UI_CONTENT_Y + 174, 1, home_selected == 1 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "XEX LIBRARY");
+		xsdk_text_draw(RDK_UI_TILES[2].x + 44, RDK_UI_CONTENT_Y + 174, 1, home_selected == 2 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "SAFE TOOLS");
+		xsdk_text_draw(RDK_UI_TILES[3].x + 44, RDK_UI_CONTENT_Y + 174, 1, home_selected == 3 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "SYSTEM STATUS");
 	}
 	if (selected == 1) draw_library_rows(library_selected);
 	if (selected == 2) xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "Application discovery is pending a verified title metadata adapter.");
@@ -121,14 +129,63 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 	xsdk_text_draw(RDK_UI_SAFE_X, RDK_UI_FOOTER_Y + 10, 1, RDK_UI_TEXT_MUTED, "D-PAD Navigate  A Select  X Inspect  Y Arm launch  START Guide  BACK Exit");
 }
 
+static void draw_installer(uint32_t width, uint32_t height, RdkView view, uint32_t selected, uint32_t progress, int about)
+{
+	xsdk_gpu_set_target(width, height);
+	if (rdk_renderer_begin(&renderer) == 0) {
+		const uint32_t panel = view == RDK_VIEW_INSTALLER_SETUP ? RDK_UI_ACCENT_BLUE : RDK_UI_SURFACE;
+		rdk_renderer_fill(&renderer, 144, 72, 992, 576, panel);
+		if (view == RDK_VIEW_INSTALLER_SETUP) {
+			for (uint32_t index = 0; index < 3; ++index) {
+				const int32_t y = 320 + (int32_t)(index * 70);
+				rdk_renderer_fill(&renderer, 208, y, 336, 58, index == selected ? RDK_UI_FOCUS_RING : RDK_UI_SURFACE_RAISED);
+				rdk_renderer_fill(&renderer, 211, y + 3, 330, 52, RDK_UI_ACCENT_BLUE);
+			}
+		} else if (view == RDK_VIEW_INSTALLER_PROGRESS) {
+			rdk_renderer_fill(&renderer, 208, 442, 720, 18, RDK_UI_SURFACE_RAISED);
+			rdk_renderer_fill(&renderer, 208, 442, (int32_t)(720 * progress / 100), 18, RDK_UI_ACCENT_GREEN);
+		}
+		rdk_renderer_flush(&renderer);
+	}
+	xsdk_text_draw(208, 126, 2, RDK_UI_TEXT_PRIMARY, "RDK RELOADED");
+	if (view == RDK_VIEW_INSTALLER_SETUP) {
+		xsdk_text_draw(208, 202, 1, RDK_UI_TEXT_PRIMARY, "SETUP");
+		xsdk_text_draw(208, 232, 1, RDK_UI_TEXT_MUTED, about ? "Independent homebrew demonstration. No system update or firmware change." : "Choose an option. This installation is a labelled local demonstration.");
+		xsdk_text_draw(232, 338, 1, selected == 0 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "INSTALL");
+		xsdk_text_draw(232, 408, 1, selected == 1 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "EXIT");
+		xsdk_text_draw(232, 478, 1, selected == 2 ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, "ABOUT");
+		xsdk_text_draw(208, 578, 1, RDK_UI_TEXT_MUTED, "D-PAD Choose  A Select  B Back");
+	} else if (view == RDK_VIEW_INSTALLER_PREPARING) {
+		xsdk_text_draw(208, 244, 1, RDK_UI_TEXT_PRIMARY, "PREPARING INSTALLATION DEMONSTRATION");
+		xsdk_text_draw(208, 282, 1, RDK_UI_TEXT_MUTED, "Checking the local RDK workspace. No dashboard files are changed.");
+		xsdk_text_draw(208, 578, 1, RDK_UI_TEXT_MUTED, "B cancels safely");
+	} else if (view == RDK_VIEW_INSTALLER_PROGRESS) {
+		char percent[48];
+		(void)snprintf(percent, sizeof percent, "INSTALLATION DEMONSTRATION  %u%%", (unsigned)progress);
+		xsdk_text_draw(208, 244, 1, RDK_UI_TEXT_PRIMARY, percent);
+		xsdk_text_draw(208, 282, 1, RDK_UI_TEXT_MUTED, progress < 45 ? "Preparing presentation assets" : progress < 85 ? "Verifying local demonstration output" : "Finishing safely");
+		xsdk_text_draw(208, 578, 1, RDK_UI_TEXT_MUTED, "B cancels safely");
+	} else {
+		xsdk_text_draw(208, 244, 1, RDK_UI_SUCCESS, "DEMONSTRATION COMPLETE");
+		xsdk_text_draw(208, 282, 1, RDK_UI_TEXT_MUTED, "No console system component was installed or modified.");
+		xsdk_text_draw(208, 578, 1, RDK_UI_TEXT_MUTED, "A or B returns to the dashboard");
+	}
+}
+
 static int run_dashboard(uint32_t width, uint32_t height)
 {
 	uint32_t selected = preferences.selected_section;
+	uint32_t home_selected = 0;
 	uint32_t library_selected = 0;
 	uint32_t quick_selected = 0;
 	int launch_armed = 0;
 	uint16_t previous_buttons = 0;
 	int quick_menu = 0;
+	RdkView view = RDK_VIEW_DASHBOARD;
+	uint32_t installer_selected = 0;
+	uint32_t installer_progress = 0;
+	uint32_t installer_frames = 0;
+	int installer_about = 0;
 	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
 	for (;;) {
 		INPUT_STATE input = { 0 };
@@ -137,6 +194,32 @@ static int run_dashboard(uint32_t width, uint32_t height)
 		const uint16_t pressed = buttons & (uint16_t)~previous_buttons;
 		const int launch_confirmed = launch_armed && !quick_menu && (pressed & INPUT_GAMEPAD_A);
 		previous_buttons = buttons;
+		if (view != RDK_VIEW_DASHBOARD) {
+			if (view == RDK_VIEW_INSTALLER_PREPARING && ++installer_frames >= 120) { view = RDK_VIEW_INSTALLER_PROGRESS; installer_frames = 0; }
+			if (view == RDK_VIEW_INSTALLER_PROGRESS && ++installer_frames % 4 == 0 && installer_progress < 100) ++installer_progress;
+			if (view == RDK_VIEW_INSTALLER_PROGRESS && installer_progress == 100) view = RDK_VIEW_INSTALLER_COMPLETE;
+			if (pressed & (INPUT_GAMEPAD_BACK | INPUT_GAMEPAD_B)) {
+				view = RDK_VIEW_DASHBOARD;
+				status = "Installer demonstration closed; no system component changed.";
+			} else if (view == RDK_VIEW_INSTALLER_SETUP) {
+				if (pressed & INPUT_GAMEPAD_DPAD_UP) installer_selected = installer_selected == 0 ? 2 : installer_selected - 1;
+				if (pressed & INPUT_GAMEPAD_DPAD_DOWN) installer_selected = (installer_selected + 1) % 3;
+				if (pressed & INPUT_GAMEPAD_A) {
+					if (installer_selected == 0) { view = RDK_VIEW_INSTALLER_PREPARING; installer_frames = 0; installer_progress = 0; installer_about = 0; }
+					else if (installer_selected == 1) { view = RDK_VIEW_DASHBOARD; status = "Installer demonstration exited."; }
+					else installer_about = !installer_about;
+				}
+			} else if (view == RDK_VIEW_INSTALLER_COMPLETE && pressed & INPUT_GAMEPAD_A) {
+				view = RDK_VIEW_DASHBOARD;
+				status = "Installer demonstration completed without a system change.";
+			}
+			uint32_t installer_address = 0;
+			if (!NT_SUCCESS(xsdk_present_begin(&installer_address, RDK_BEGIN_TIMEOUT_MS))) return 1;
+			draw_installer(width, height, view, installer_selected, installer_progress, installer_about);
+			xsdk_gpu_resolve(installer_address, width, height, RDK_UI_BACKGROUND);
+			xsdk_present_end();
+			continue;
+		}
 		if (pressed & INPUT_GAMEPAD_BACK) {
 			if (quick_menu) quick_menu = 0;
 			else if (launch_armed) { launch_armed = 0; status = "Launch cancelled."; }
@@ -165,6 +248,10 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			selected = selected == 0 ? RDK_UI_SECTION_COUNT - 1 : selected - 1;
 		if (!quick_menu && !launch_armed && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
 			selected = (selected + 1) % RDK_UI_SECTION_COUNT;
+		if (!quick_menu && !launch_armed && selected == 0 && pressed & INPUT_GAMEPAD_DPAD_UP)
+			home_selected = home_selected == 0 ? RDK_UI_TILE_COUNT - 1 : home_selected - 1;
+		if (!quick_menu && !launch_armed && selected == 0 && pressed & INPUT_GAMEPAD_DPAD_DOWN)
+			home_selected = (home_selected + 1) % RDK_UI_TILE_COUNT;
 		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_UP && library_selected > 0)
 			library_selected--;
 		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
@@ -181,7 +268,12 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			} else status = discovery_status;
 		}
 		if (!quick_menu && !launch_confirmed && pressed & INPUT_GAMEPAD_A) {
-			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
+			if (selected == 0) {
+				if (home_selected == 0) { view = RDK_VIEW_INSTALLER_SETUP; installer_selected = 0; installer_about = 0; }
+				else if (home_selected == 1) { selected = 1; status = "Home opened Library."; }
+				else if (home_selected == 2) { selected = 3; status = "Home opened Tools."; }
+				else { selected = 5; status = "Home opened System Information."; }
+			}
 			else if (selected == 1) {
 				(void)rdk_discover_configured_xex2("game:/rdk-reloaded-scan.cfg", &discovery);
 				library_selected = 0;
@@ -206,7 +298,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			return 1;
 		}
 
-		draw_dashboard(width, height, selected, library_selected, quick_menu, quick_selected, launch_armed, status);
+		draw_dashboard(width, height, selected, home_selected, library_selected, quick_menu, quick_selected, launch_armed, status);
 		xsdk_gpu_resolve(address, width, height, RDK_UI_BACKGROUND);
 		xsdk_present_end();
 	}
