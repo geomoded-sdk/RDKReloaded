@@ -8,6 +8,7 @@ enum {
 	RDK_DISCOVERY_MAX_ENTRIES = 64,
 	RDK_DISCOVERY_MAX_DEPTH = 8,
 	RDK_DISCOVERY_MAX_ROOTS = 8,
+	RDK_DISCOVERY_MAX_DIRECTORY_ENTRIES = 4096,
 };
 
 typedef struct {
@@ -16,6 +17,7 @@ typedef struct {
 } RdkXexCandidate;
 
 typedef struct {
+	uint32_t directory_entries_seen;
 	uint32_t files_examined;
 	uint32_t invalid_xex;
 	uint32_t directories_skipped;

@@ -32,7 +32,7 @@ scan=hdd:/Games
 scan=usb0:/RDKLibrary
 ```
 
-Missing drives/paths are skipped. The current bootstrap limits recursion to eight levels and retained candidates to 64, so it remains bounded on console hardware.
+Missing drives/paths are skipped. The current bootstrap limits recursion to eight levels, directory entries to 4,096, and retained candidates to 64, so it remains bounded on console hardware. A later background scanner can replace this explicit foreground development scan after target profiling.
 
 ### Dashboard preferences
 

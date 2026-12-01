@@ -91,7 +91,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			else if (selected == 1) {
 				(void)rdk_discover_configured_xex2("game:/rdk-reloaded-scan.cfg", &discovery);
 				library_selected = 0;
-				(void)snprintf(discovery_status, sizeof discovery_status, "Library scan found %u XEX2 candidate(s), %u invalid .xex file(s).", (unsigned)discovery.candidate_count, (unsigned)discovery.invalid_xex);
+				(void)snprintf(discovery_status, sizeof discovery_status, "Library scan: %u candidate(s), %u invalid .xex, %u entries examined.", (unsigned)discovery.candidate_count, (unsigned)discovery.invalid_xex, (unsigned)discovery.directory_entries_seen);
 				status = discovery_status;
 			}
 			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";

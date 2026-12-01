@@ -43,7 +43,8 @@ static void scan_folder(const char *folder, uint32_t depth, RdkDiscoveryResult *
 		result->directories_skipped++;
 		return;
 	}
-	for (struct dirent *entry; result->candidate_count < RDK_DISCOVERY_MAX_ENTRIES && (entry = readdir(directory)) != NULL;) {
+	for (struct dirent *entry; result->candidate_count < RDK_DISCOVERY_MAX_ENTRIES && result->directory_entries_seen < RDK_DISCOVERY_MAX_DIRECTORY_ENTRIES && (entry = readdir(directory)) != NULL;) {
+		result->directory_entries_seen++;
 		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
 		char path[RDK_DISCOVERY_PATH_BYTES];
 		const int written = snprintf(path, sizeof path, "%s%s%s", folder, folder[strlen(folder) - 1] == '/' ? "" : "/", entry->d_name);
@@ -56,6 +57,7 @@ static void scan_folder(const char *folder, uint32_t depth, RdkDiscoveryResult *
 		if (!has_xex2_header(path)) { result->invalid_xex++; continue; }
 		append_candidate(path, (uint64_t)metadata.st_size, result);
 	}
+	if (result->directory_entries_seen >= RDK_DISCOVERY_MAX_DIRECTORY_ENTRIES) result->directories_skipped++;
 	(void)closedir(directory);
 }
 
