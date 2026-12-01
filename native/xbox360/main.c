@@ -22,6 +22,7 @@ enum {
 };
 
 static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS" };
+static const char *const quick_items[] = { "HOME", "RECENT", "LIBRARY", "NOTIFICATIONS", "SETTINGS" };
 static RdkDiscoveryResult discovery;
 static char discovery_status[128];
 static RdkPreferences preferences;
@@ -40,7 +41,7 @@ static void draw_library_rows(uint32_t selected)
 	xsdk_text_draw(64, 606, 1, 0xFF9EA7A8, "XEX2 signature verified only; title type and launch support remain unverified.");
 }
 
-static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, const char *status)
+static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, const char *status)
 {
 	xsdk_gpu_set_target(width, height);
 	xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
@@ -53,8 +54,8 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 	if (selected == 1) draw_library_rows(library_selected);
 	if (quick_menu) {
 		xsdk_text_draw(768, 246, 1, 0xFF107C10, "QUICK MENU");
-		xsdk_text_draw(768, 286, 1, 0xFFFFFFFF, "HOME");
-		xsdk_text_draw(768, 306, 1, 0xFF9EA7A8, "RECENT\nLIBRARY\nNOTIFICATIONS\nSETTINGS");
+		for (uint32_t index = 0; index < sizeof quick_items / sizeof quick_items[0]; ++index)
+			xsdk_text_draw(768, 286 + (int32_t)(index * 24), 1, index == quick_selected ? 0xFF107C10 : 0xFFFFFFFF, quick_items[index]);
 		xsdk_text_draw(768, 426, 1, 0xFF9EA7A8, "START or B closes");
 	}
 	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD  Navigate     A  Select     START  Quick Menu     BACK  Exit");
@@ -64,6 +65,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 {
 	uint32_t selected = preferences.selected_section;
 	uint32_t library_selected = 0;
+	uint32_t quick_selected = 0;
 	uint16_t previous_buttons = 0;
 	int quick_menu = 0;
 	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
@@ -78,6 +80,18 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			else return 0;
 		}
 		if (pressed & INPUT_GAMEPAD_START) quick_menu = !quick_menu;
+		if (quick_menu && pressed & INPUT_GAMEPAD_DPAD_UP)
+			quick_selected = quick_selected == 0 ? (uint32_t)(sizeof quick_items / sizeof quick_items[0] - 1) : quick_selected - 1;
+		if (quick_menu && pressed & INPUT_GAMEPAD_DPAD_DOWN)
+			quick_selected = (quick_selected + 1) % (sizeof quick_items / sizeof quick_items[0]);
+		if (quick_menu && pressed & INPUT_GAMEPAD_A) {
+			quick_menu = 0;
+			if (quick_selected == 0) { selected = 0; status = "Quick Menu returned to Home."; }
+			else if (quick_selected == 1) { selected = 0; status = "Recent activity is unavailable until verified history is connected."; }
+			else if (quick_selected == 2) { selected = 1; status = "Quick Menu opened Library."; }
+			else if (quick_selected == 3) status = "No RDK Reloaded notifications are available.";
+			else { selected = 3; status = "Quick Menu opened Settings."; }
+		}
 		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_LEFT)
 			selected = selected == 0 ? (uint32_t)(sizeof sections / sizeof sections[0] - 1) : selected - 1;
 		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
@@ -110,7 +124,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			return 1;
 		}
 
-		draw_dashboard(width, height, selected, library_selected, quick_menu, status);
+		draw_dashboard(width, height, selected, library_selected, quick_menu, quick_selected, status);
 		xsdk_gpu_resolve(address, width, height, RDK_BACKGROUND_ARGB);
 		xsdk_present_end();
 	}
