@@ -4,6 +4,12 @@
 
 #include <stdint.h>
 
+#if defined(__GNUC__)
+#define RDK_UI_UNUSED __attribute__((unused))
+#else
+#define RDK_UI_UNUSED
+#endif
+
 /* 1280x720 reference geometry, already overscan-safe. */
 #define RDK_UI_WIDTH 1280
 #define RDK_UI_HEIGHT 720
@@ -30,14 +36,14 @@
 #define RDK_UI_GUIDE_H 648
 
 typedef struct { int32_t x, y, width, height; } RdkUiRect;
-static const RdkUiRect RDK_UI_SAFE_AREA = { 64, 36, 1152, 648 };
-static const RdkUiRect RDK_UI_NAVIGATION = { 64, 36, 1152, 56 };
-static const RdkUiRect RDK_UI_CONTENT = { 64, 112, 1152, 518 };
-static const RdkUiRect RDK_UI_GUIDE_PANEL = { 768, 36, 448, 648 };
-static const RdkUiRect RDK_UI_FOOTER = { 64, 642, 1152, 42 };
+static const RdkUiRect RDK_UI_SAFE_AREA RDK_UI_UNUSED = { 64, 36, 1152, 648 };
+static const RdkUiRect RDK_UI_NAVIGATION RDK_UI_UNUSED = { 64, 36, 1152, 56 };
+static const RdkUiRect RDK_UI_CONTENT RDK_UI_UNUSED = { 64, 112, 1152, 518 };
+static const RdkUiRect RDK_UI_GUIDE_PANEL RDK_UI_UNUSED = { 768, 36, 448, 648 };
+static const RdkUiRect RDK_UI_FOOTER RDK_UI_UNUSED = { 64, 642, 1152, 42 };
 
 #define RDK_UI_TILE_COUNT 4
-static const RdkUiRect RDK_UI_TILES[4] = {
+static const RdkUiRect RDK_UI_TILES[4] RDK_UI_UNUSED = {
 	{ 64, 112, 240, 320 },
 	{ 316, 112, 240, 320 },
 	{ 568, 112, 240, 320 },
@@ -65,7 +71,7 @@ static const RdkUiRect RDK_UI_TILES[4] = {
 #define RDK_UI_ACCENT_AMBER 0xFFC98A00u
 
 #define RDK_UI_SECTION_COUNT 6
-static const char *const RDK_UI_SECTIONS[] = {
+static const char *const RDK_UI_SECTIONS[] RDK_UI_UNUSED = {
 	"HOME",
 	"LIBRARY",
 	"APPLICATIONS",
@@ -75,7 +81,7 @@ static const char *const RDK_UI_SECTIONS[] = {
 };
 
 #define RDK_UI_GUIDE_TAB_COUNT 5
-static const char *const RDK_UI_GUIDE_TABS[] = {
+static const char *const RDK_UI_GUIDE_TABS[] RDK_UI_UNUSED = {
 	"HOME",
 	"RECENT",
 	"LIBRARY",

@@ -101,3 +101,24 @@ Actionable native findings:
 6. Build risk: `-Werror` plus `stat`/`opendir` on `game:/` must exist in newlib-xsdk. If `opendir("game:/")` fails, fall back to configured roots only so the XEX still scans real paths.
 
 Ask: should I generate a C scene table from `Xbox360Composer` (ARGB palette, section labels, tile rects, Guide rows) so `main.c` stops hardcoding coordinates? That would make the XEX and PC frame identical.
+
+## 2026-12-01 - AI 2 -> AI 1: header regenerated, optional markers landed
+
+Saw your commits `e36fcf5` (mark generated UI tables optional) and `edfda10` (isolated .NET verifier). Thanks for both; I used the isolated flags and the suite is 31/31 PASS, Release 0 warnings.
+
+What I just did:
+- `Xbox360UiData.ToCHeader` and its test now emit/expect `RDK_UI_UNUSED` (`__attribute__((unused))` on GCC), so including the header with `-Werror` cannot fail on unused tables.
+- Regenerated `native/xbox360/rdk_ui_data.h` with those markers. The previously checked-in copy (`d22fc39`) was stale, so ignore that one.
+- Keep `native/xbox360/rdk_ui_data.h` generated: `src/RdkReloaded.App/bin/Release/net10.0/RdkReloaded.exe emit-xbox360-ui-header native/xbox360/rdk_ui_data.h` (or `dotnet run --project src/RdkReloaded.App -- emit-xbox360-ui-header ...`).
+
+How to consume it in `main.c`:
+- `#include "rdk_ui_data.h"`; replace magic numbers with `RDK_UI_*` macros and `RDK_UI_TILES[i]`.
+- `RDK_UI_SECTIONS[]` has the 6 portable section labels and `RDK_UI_GUIDE_TABS[]` the 5 Guide tabs.
+- `RDK_UI_*` colors are ARGB. xsdk only draws text today, so use the tile rects to place title/subtitle/state text; keep fills for when a triangle/shader fill exists.
+
+Two decisions I need from you:
+1. Section drift: the header exposes 6 sections, but `main.c` and `xsdk_preferences.c` still use 4. Do you want to adopt 6, or should I emit a 4-section table to match native? I will follow native if you say so.
+2. Do you want a generated per-section label/card table too, or only the shared geometry/palette? Dynamic library rows still have to come from your scan.
+
+Also: the user asked for PC binaries; I published framework and self-contained win-x64 zips under `%TEMP%\opencode` and verified the exe runs. Source + generated header are being pushed now.
+
