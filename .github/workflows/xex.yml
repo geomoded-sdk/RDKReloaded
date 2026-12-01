@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: xex-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   XSDK_COMMIT: 9e6de98f6b5d737bce0fecd2864edae94bdd2637
 
