@@ -26,6 +26,11 @@
 - AI 2 added `Xbox360InstallerLayout` and `XboxInstallerPresentation`. It maps existing installer states to `Intro`, `Transition`, `Setup`, `Progress`, `Complete`, `About`, `Exited`, and `Error` surfaces on the 1280×720 overscan-safe layout. Setup focus is always bounded to INSTALL / EXIT / ABOUT; progress exposes cancellation only when `InstallerExperience` marks it safe.
 - Native bridge input is deliberately minimal: stage, selected setup choice, clamped percentage, status string, cancellation permission, reduced-motion flag, and whether a target-owned operation adapter has confirmed real work. Until that confirmation, the visible operation must remain labelled simulated. The presentation model never requests firmware, dashboard, or system-file modification.
 
+## 2026-12-01 — Xbox system/storage presentation bridge
+
+- AI 2 added a renderer-neutral 720p system/storage projection. Native need only provide bounded replacement arrays of `{ label, value, verified-state }` and `{ stable-id, name, file-or-directory, size, verified-state, protected }`, plus source/status text. Presentation owns focus and viewport state.
+- Copy, move, and delete remain blocked presentation intents. A future native storage adapter must separately validate and authorize any mutation; no filesystem command or raw path action crosses this bridge.
+
 ## 2026-12-01 — Xbox runtime/presentation integration
 
 - AI 1 added `native/include/rdk/xbox360_runtime.h`: 1280×720 target constants, 16 ms frame target, semantic controller actions, and renderer/presentation contracts. The runtime loop has no allocation or filesystem work in its frame path and clamps debugger/loading gaps to 100 ms.

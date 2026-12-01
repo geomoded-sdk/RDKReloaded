@@ -12,8 +12,9 @@ static class PresentationTests
         ("presentation empty provider stays visibly unavailable", EmptyProviderIsHonest),
         ("Xbox 360 layout stays within the overscan-safe 720p surface", Xbox360LayoutIsSafe),
         ("Xbox 360 tile viewport bounds focus without allocations", Xbox360ViewportBoundsFocus),
-        ("Xbox 360 library result list bounds selection and remains honest", XboxLibraryResultListIsBounded)
-        ,("Xbox 360 installer projection keeps setup focus and simulation explicit", XboxInstallerProjectionIsSafe)
+        ("Xbox 360 library result list bounds selection and remains honest", XboxLibraryResultListIsBounded),
+        ("Xbox 360 installer projection keeps setup focus and simulation explicit", XboxInstallerProjectionIsSafe),
+        ("Xbox system/storage projection bounds rows and blocks destructive actions", XboxSystemStorageIsSafe)
     ];
 
     static Task SettingsToggles()
@@ -158,6 +159,20 @@ static class PresentationTests
         Assert(progress.Surface == XboxInstallerSurface.Progress && progress.CanCancel && progress.RequiresOperationAdapter && progress.IsSimulation,
             "progress projection implied an unsafe real operation");
         Assert(XboxInstallerPresentation.NormalizeFocus((SetupChoice)99) == SetupChoice.Install, "invalid focus was not bounded");
+        return Task.CompletedTask;
+    }
+
+    static Task XboxSystemStorageIsSafe()
+    {
+        var presentation = new XboxSystemStoragePresentation();
+        presentation.ReplaceSystemRows(Enumerable.Range(0, 12).Select(index => new XboxSystemInfoRow($"Metric {index}", "Unavailable", XboxDataState.Unavailable)), XboxDataState.Unavailable, "System adapter unavailable.");
+        presentation.ReplaceStorageRows(Enumerable.Range(0, 12).Select(index => new XboxStorageRow($"row-{index}", $"Entry {index}", XboxStorageEntryKind.File, index, XboxDataState.Verified)), XboxDataState.Verified, "Read-only storage list supplied.");
+        for (var index = 0; index < 20; index++) presentation.MoveStorageSelection(1);
+        var frame = presentation.Frame();
+        Assert(frame.Layout.SafeArea.X == 64 && frame.SystemRows.Count == 10, "system rows were not bounded for 720p");
+        Assert(frame.SelectedStorageIndex == 11 && frame.FirstVisibleStorageIndex == 2 && frame.VisibleStorageCount == 10, "storage focus window was not bounded");
+        Assert(presentation.RequestStorageAction(XboxStorageAction.DeleteRequested) == XboxStorageAction.Blocked, "destructive storage action was not blocked");
+        Assert(presentation.Frame.Status.Contains("never executes", StringComparison.OrdinalIgnoreCase), "blocked action did not explain the safety boundary");
         return Task.CompletedTask;
     }
 

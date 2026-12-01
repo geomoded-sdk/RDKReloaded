@@ -47,6 +47,15 @@ public readonly record struct Xbox360InstallerLayout(
     PixelRect SetupOptions,
     PixelRect Footer);
 
+/// <summary>Safe 720p panels for read-only system information and storage browsing.</summary>
+public readonly record struct Xbox360SystemStorageLayout(
+    PixelRect SafeArea,
+    PixelRect Header,
+    PixelRect SystemPanel,
+    PixelRect StoragePanel,
+    PixelRect Footer,
+    int VisibleRows);
+
 public readonly record struct Xbox360TileViewport(int FirstVisibleIndex, int FocusedIndex, int VisibleCapacity)
 {
     public static Xbox360TileViewport Create(int itemCount, int focusedIndex, int visibleCapacity)
@@ -124,6 +133,25 @@ public static class Xbox360Layout
             progress,
             new PixelRect(panel.X + (panel.Width - progressWidth) / 2, progress.Y - optionHeight * 2, progressWidth, optionHeight * 3),
             new PixelRect(safe.X, safe.Bottom - footerHeight, safe.Width, footerHeight));
+    }
+
+    public static Xbox360SystemStorageLayout CreateSystemStorage(int width = ReferenceWidth, int height = ReferenceHeight)
+    {
+        var dashboard = Create(width, height);
+        var safe = dashboard.SafeArea;
+        var headerHeight = dashboard.Navigation.Height;
+        var footerHeight = dashboard.Footer.Height;
+        var gap = Math.Max(8, Scale(DesignTokens.SpacingLg, width / (double)ReferenceWidth));
+        var panelY = safe.Y + headerHeight + gap;
+        var panelHeight = safe.Height - headerHeight - footerHeight - gap * 2;
+        var leftWidth = (safe.Width - gap) / 2;
+        return new Xbox360SystemStorageLayout(
+            safe,
+            new PixelRect(safe.X, safe.Y, safe.Width, headerHeight),
+            new PixelRect(safe.X, panelY, leftWidth, panelHeight),
+            new PixelRect(safe.X + leftWidth + gap, panelY, safe.Width - leftWidth - gap, panelHeight),
+            dashboard.Footer,
+            Math.Max(1, Math.Min(10, panelHeight / Math.Max(32, Scale(46, height / (double)ReferenceHeight)))));
     }
 
     private static int Scale(int value, double scale) => (int)Math.Round(value * scale, MidpointRounding.AwayFromZero);
