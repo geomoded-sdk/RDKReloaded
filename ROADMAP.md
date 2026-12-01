@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-11-30 after repository reconnaissance.
+Updated 2026-12-01 after native XSDK presentation integration.
 
 ## Discovery
 
@@ -18,11 +18,12 @@ The initial repository contained only a 13-byte `README.md`; there were no sourc
 - [x] Separate C++ native-runtime core with adapter contracts, storage discovery, conservative XEX identification, caching, metadata/cover association, file-management boundary, plugin lifecycle, and native regression tests.
 - [x] Controller-first PC dashboard host with an original Guide, library search/category/favorites presentation, explicit unavailable states, and keyboard fallback.
 - [x] Xbox-oriented native frame loop with 720p design constraints, semantic controller input, renderer contract, frame-hitch clamping, and host regression coverage.
+- [x] Native XSDK XEX bootstrap with bounded GPU rectangle batches, dark hero/tile rail, green focus ring, original Guide surface, XEX2 candidate inspection, safe launch confirmation, and title-local preferences.
 
 ## Next priorities
 
-1. Obtain and document a legitimate Xbox 360 homebrew build/runtime environment.
-2. Implement a platform renderer that consumes `DashboardFrame` and `InstallerFrame` with 360-safe fonts, texture budgets, and frame pacing.
+1. Run the pinned XSDK XEX build and validate the generated title on controlled RGH/JTAG hardware.
+2. Complete the native installer surface and map the whole portable `DashboardFrame`/`InstallerFrame` composition one-to-one with 360-safe fonts, texture budgets, and frame pacing.
 3. Implement an `IStorageProvider`, secure persisted library cache, and supported controller adapter on documented target APIs.
 4. Validate application launch behavior through a target-specific `IApplicationLauncher`; retain the fallback if Guide cannot be captured.
 5. Add documented patch modules only against non-critical, version-locked fixtures with output verification.
@@ -30,4 +31,4 @@ The initial repository contained only a 13-byte `README.md`; there were no sourc
 
 ## Explicitly not complete
 
-There is not yet a native dashboard renderer, deployable XEX, hardware controller integration, real installation operation, content enumeration, or byte-mutating XEX patch module. These are intentionally not represented as complete.
+There is a source-level native dashboard renderer and XEX build pipeline, but no physical-console verification, retail-dashboard replacement, real installation operation, complete content enumeration, or byte-mutating XEX patch module. These are intentionally not represented as complete.

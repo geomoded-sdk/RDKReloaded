@@ -30,9 +30,9 @@ dotnet run --project src/RdkReloaded.App -- installer-demo
 
 ## Xbox 360 build status
 
-No Xbox 360 SDK/toolchain or console-native renderer was present in the repository or available in this development environment. Therefore no XEX was built, and no claim of target-console compatibility is made.
+`native/xbox360` is a clean-room XSDK target. It owns an XEX entry point, supported controller polling, bounded XEX2 discovery, dashboard-only preferences, text rendering, and a GPU rectangle renderer for the dark hero/tile/Guide composition. The XEX build is automated in the `xex` GitHub Actions workflow; local target compilation still requires the XSDK Linux/WSL toolchain described below. No physical-console run has been verified, so this is not a compatibility claim.
 
-To begin a target port, add a separately licensed/legitimate Xbox 360 homebrew toolchain and implement adapters for rendering, input, timing, and constrained storage. Keep the source-overwrite protection and documented-XEX-only policy intact. Do not point the development host at console system partitions.
+The native renderer vendors a small MIT-licensed, generated XSDK flat-color shader container so normal XEX builds do not require a host GLSL compiler. See `THIRD_PARTY_NOTICES.md`. Keep the source-overwrite protection and documented-XEX-only policy intact. Do not point the development host at console system partitions.
 
 The C++ native-core host tests can be built independently when CMake and a C++ compiler are installed; commands and the explicit XEX-adapter gate are in [native/README.md](native/README.md).
 
@@ -44,6 +44,6 @@ The native test suite includes an Xbox-runtime-loop regression target. It valida
 
 For the actual clean-room XEX bootstrap, follow [native/xbox360/BUILD_WITH_XSDK.md](native/xbox360/BUILD_WITH_XSDK.md). It uses `xenosworks/xsdk` in Linux/WSL and produces a standalone development title for controlled RGH/JTAG testing; it is not a retail-dashboard replacement.
 
-## Current local verification blocker
+## Current local verification status
 
-On 2026-12-01 the active shell had no discoverable `dotnet` SDK/host, CMake, or C++ compiler on `PATH`. The source was structurally validated, but the PC and native test harnesses could not execute locally. The GitHub Actions workflow provisions .NET 10 and uses the hosted Windows C++ toolchain to validate both host implementations.
+On 2026-12-01 the isolated .NET 10 verifier built and executed the full regression harness successfully. The local machine has no discoverable XSDK PowerPC toolchain, so the native XEX build is delegated to the pinned GitHub Actions XSDK workflow. The host-native C++ checks still require CMake and a C++ compiler on `PATH`.

@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(rdk_reloaded_xex C)
 
-add_executable(rdk_reloaded_xex main.c xsdk_discovery.c xsdk_launcher.c xsdk_preferences.c)
+add_executable(rdk_reloaded_xex main.c rdk_renderer.c xsdk_discovery.c xsdk_launcher.c xsdk_preferences.c)
 set_target_properties(rdk_reloaded_xex PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(rdk_reloaded_xex PRIVATE -Wall -Wextra -Werror)
 

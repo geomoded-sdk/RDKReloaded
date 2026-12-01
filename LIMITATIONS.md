@@ -14,8 +14,8 @@ The installer is a clearly labelled state-machine simulation. It never changes f
 
 ## Console status
 
-No console SDK, target XEX, graphics layer, or input API was present. The local development host cannot prove Xbox 360 compatibility. There is no claim that the Xbox Guide button can be intercepted; the quick menu has a portable fallback semantic/action.
+The repository includes a clean-room XSDK native XEX target with supported controller polling, text, and a bounded flat-color rectangle renderer. Its XEX CI build is separate from the .NET host. Neither the generated XEX nor its renderer/input path has been verified on physical hardware, so compatibility, launch support, frame rate, and memory behavior are not claimed. There is no claim that the Xbox Guide button can be intercepted; Start is the supported in-title quick-menu fallback.
 
 ## UX and accessibility
 
-Reduced motion shortens the visual transition. The experience avoids rapid flashes and uses a static/loading dark phase. A production renderer still needs contrast validation, legible target fonts, and target-hardware performance validation.
+Reduced motion shortens the visual transition. The experience avoids rapid flashes and uses a static/loading dark phase. The native surface uses XSDK's public-domain bitmap text and opaque rectangles; it has no blur, image-cover pipeline, or official Xbox assets. Target contrast, frame pacing, and memory use still require hardware validation.

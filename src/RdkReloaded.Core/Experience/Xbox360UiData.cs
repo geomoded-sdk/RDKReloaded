@@ -69,7 +69,8 @@ public static class Xbox360UiData
         Rect(builder, "RDK_UI_SAFE_AREA", target.SafeArea);
         Rect(builder, "RDK_UI_NAVIGATION", target.Navigation);
         Rect(builder, "RDK_UI_CONTENT", target.Content);
-        Rect(builder, "RDK_UI_GUIDE_PANEL", target.GuidePanel);
+        // Keep geometry and colour identifiers distinct: the C preprocessor cannot represent both as GUIDE_PANEL.
+        Rect(builder, "RDK_UI_GUIDE_RECT", target.GuidePanel);
         Rect(builder, "RDK_UI_FOOTER", target.Footer);
         builder.AppendLine();
 
@@ -94,7 +95,7 @@ public static class Xbox360UiData
         Color(builder, "RDK_UI_TEXT_DISABLED", DesignTokens.TextDisabled);
         Color(builder, "RDK_UI_FOCUS_RING", DesignTokens.FocusRing);
         Color(builder, "RDK_UI_GUIDE_SURFACE", DesignTokens.GuideSurface);
-        Color(builder, "RDK_UI_GUIDE_PANEL", DesignTokens.GuidePanel);
+        Color(builder, "RDK_UI_GUIDE_PANEL_COLOR", DesignTokens.GuidePanel);
         Color(builder, "RDK_UI_SCRIM", DesignTokens.Scrim);
         Color(builder, "RDK_UI_DANGER", DesignTokens.Danger);
         Color(builder, "RDK_UI_WARNING", DesignTokens.Warning);

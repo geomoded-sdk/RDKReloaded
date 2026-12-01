@@ -12,6 +12,7 @@ RDK Reloaded is an independent experimental, controller-first dashboard and inst
 - Installer state machine: intro, reduced-motion-aware visual transition, configurable dark transition, setup menu, cancellable simulated installation, and clear simulation disclosure.
 - Controller-first dashboard state model with Home, Library, Applications, Tools, Settings, System Information, keyboard fallback, quick menu, and a hidden independent-project disclosure.
 - Atomic JSON settings persistence.
+- A native XSDK XEX presentation path with a 720p GPU rectangle renderer: charcoal navigation/hero/tile rail, green focus ring, original right-side Guide panel, controller polling, and bounded GPU memory.
 
 ## Quick start
 
@@ -36,7 +37,7 @@ The patch command only accepts a source with the `XEX2` signature, refuses an ex
 - `src/RdkReloaded.App` — local development host/demonstration CLI.
 - `tests/RdkReloaded.Tests` — no-package executable test runner and safe mock XEX fixtures.
 
-The current host is a development foundation, not a deployable Xbox 360 XEX. A native Xbox 360 renderer/input/filesystem adapter must be added behind the core interfaces. This separation keeps unverified platform work out of the safety-critical patch workflow.
+The PC host remains a development foundation. The separate `native/xbox360` target is a clean-room XSDK development XEX for controlled RGH/JTAG testing, not a replacement for the retail dashboard or a claim of hardware compatibility.
 
 ## Commands
 

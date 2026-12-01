@@ -39,7 +39,7 @@ typedef struct { int32_t x, y, width, height; } RdkUiRect;
 static const RdkUiRect RDK_UI_SAFE_AREA RDK_UI_UNUSED = { 64, 36, 1152, 648 };
 static const RdkUiRect RDK_UI_NAVIGATION RDK_UI_UNUSED = { 64, 36, 1152, 56 };
 static const RdkUiRect RDK_UI_CONTENT RDK_UI_UNUSED = { 64, 112, 1152, 518 };
-static const RdkUiRect RDK_UI_GUIDE_PANEL RDK_UI_UNUSED = { 768, 36, 448, 648 };
+static const RdkUiRect RDK_UI_GUIDE_RECT RDK_UI_UNUSED = { 768, 36, 448, 648 };
 static const RdkUiRect RDK_UI_FOOTER RDK_UI_UNUSED = { 64, 642, 1152, 42 };
 
 #define RDK_UI_TILE_COUNT 4
@@ -61,7 +61,7 @@ static const RdkUiRect RDK_UI_TILES[4] RDK_UI_UNUSED = {
 #define RDK_UI_TEXT_DISABLED 0xFF6B7374u
 #define RDK_UI_FOCUS_RING 0xFF4CD44Cu
 #define RDK_UI_GUIDE_SURFACE 0xFF16191Au
-#define RDK_UI_GUIDE_PANEL 0xFF202526u
+#define RDK_UI_GUIDE_PANEL_COLOR 0xFF202526u
 #define RDK_UI_SCRIM 0xCC000000u
 #define RDK_UI_DANGER 0xFFD13438u
 #define RDK_UI_WARNING 0xFFF2C661u
