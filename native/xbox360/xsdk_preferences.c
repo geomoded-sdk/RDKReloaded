@@ -53,6 +53,7 @@ int rdk_preferences_save(const char *path, const RdkPreferences *preferences)
 	FILE *const file = fopen(temporary, "wb");
 	if (!file) return -1;
 	const int written = fprintf(file, "schema=%u\nreduced_motion=%u\nselected_section=%u\n", (unsigned)preferences->schema_version, (unsigned)preferences->reduced_motion, (unsigned)preferences->selected_section);
-	if (written < 0 || fclose(file) != 0) return -1;
+	const int close_result = fclose(file);
+	if (written < 0 || close_result != 0) return -1;
 	return rename(temporary, path);
 }
