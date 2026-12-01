@@ -71,7 +71,7 @@ static class Xbox360CompositionTests
             var composition = Xbox360Composer.Compose(dashboard.Frame);
             var title = composition.Commands.Single(command => command.Role == "section-title");
             Assert(title.Text == dashboard.Frame.SectionTitle.ToUpperInvariant(), $"section title mismatch for {dashboard.Frame.Section}");
-            Assert(composition.Commands.Any(command => command.Role == "tile"), $"no tile rendered for {dashboard.Frame.Section}");
+            Assert(composition.Commands.Any(command => command.Role is "tile" or "tile-focus"), $"no tile rendered for {dashboard.Frame.Section}");
             AssertWithin(composition);
             titles.Add(title.Text!);
             dashboard.Handle(InputButton.Right);
