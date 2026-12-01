@@ -48,6 +48,16 @@ static async Task<int> RunAsync(string[] args)
         return 0;
     }
 
+    if (args.Length == 2 && args[0].Equals("emit-xbox360-ui-header", StringComparison.OrdinalIgnoreCase))
+    {
+        var path = Path.GetFullPath(args[1]);
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(path, Xbox360UiData.ToCHeader());
+        Console.WriteLine($"Wrote {path}");
+        return 0;
+    }
+
     if (args.Length >= 2 && args[0].Equals("scan", StringComparison.OrdinalIgnoreCase))
     {
         var refresh = args.Any(argument => argument.Equals("--refresh", StringComparison.OrdinalIgnoreCase));

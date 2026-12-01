@@ -10,7 +10,8 @@ static class Xbox360CompositionTests
         ("Xbox 360 composition highlights the focused tile with the accent", CompositionFocusAccent),
         ("Xbox 360 composition scales across safe render sizes", CompositionScales),
         ("Xbox 360 composition covers every dashboard section", CompositionCoversSections),
-        ("Xbox 360 composition renders every Guide tab", CompositionCoversGuideTabs)
+        ("Xbox 360 composition renders every Guide tab", CompositionCoversGuideTabs),
+        ("Xbox 360 UI header matches the reference layout", UiHeaderMatchesLayout)
     ];
 
     static Task CompositionFitsTarget()
@@ -97,6 +98,27 @@ static class Xbox360CompositionTests
             dashboard.Handle(InputButton.Right);
         }
         Assert(tabs.Count == Enum.GetValues<GuideTab>().Length, "guide tabs did not cycle");
+        return Task.CompletedTask;
+    }
+
+    static Task UiHeaderMatchesLayout()
+    {
+        var layout = Xbox360Layout.Create();
+        var header = Xbox360UiData.ToCHeader(layout);
+        Assert(header.Contains($"#define RDK_UI_WIDTH {layout.Width}"), "ui header width drifted");
+        Assert(header.Contains($"#define RDK_UI_HEIGHT {layout.Height}"), "ui header height drifted");
+        Assert(header.Contains($"#define RDK_UI_GUIDE_X {layout.GuidePanel.X}"), "ui header guide x drifted");
+        Assert(header.Contains($"#define RDK_UI_TILE_COUNT {layout.VisibleTileCapacity}"), "ui header tile count drifted");
+        Assert(header.Contains($"static const RdkUiRect RDK_UI_GUIDE_PANEL = {{ {layout.GuidePanel.X}, {layout.GuidePanel.Y}, {layout.GuidePanel.Width}, {layout.GuidePanel.Height} }};"), "ui header guide rect drifted");
+        for (var index = 0; index < layout.VisibleTileCapacity; index++)
+        {
+            var tile = layout.TileAt(index);
+            Assert(header.Contains($"{{ {tile.X}, {tile.Y}, {tile.Width}, {tile.Height} }}"), $"ui header tile {index} drifted");
+        }
+        Assert(header.Contains("static const char *const RDK_UI_SECTIONS[]"), "ui header sections missing");
+        Assert(header.Contains("\"SYSTEM INFORMATION\","), "ui header lost the system information label");
+        Assert(header.Contains("static const char *const RDK_UI_GUIDE_TABS[]"), "ui header guide tabs missing");
+        Assert(Xbox360UiData.ToCHeader(layout) == header, "ui header is not deterministic");
         return Task.CompletedTask;
     }
 
