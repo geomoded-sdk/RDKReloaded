@@ -36,6 +36,17 @@ public readonly record struct Xbox360DashboardLayout(
     }
 }
 
+/// <summary>720p-safe geometry for the dedicated RDK Reloaded installer. All dimensions are immutable integer pixels.</summary>
+public readonly record struct Xbox360InstallerLayout(
+    int Width,
+    int Height,
+    PixelRect SafeArea,
+    PixelRect Brand,
+    PixelRect MainPanel,
+    PixelRect ProgressTrack,
+    PixelRect SetupOptions,
+    PixelRect Footer);
+
 public readonly record struct Xbox360TileViewport(int FirstVisibleIndex, int FocusedIndex, int VisibleCapacity)
 {
     public static Xbox360TileViewport Create(int itemCount, int focusedIndex, int visibleCapacity)
@@ -87,6 +98,32 @@ public static class Xbox360Layout
             tileGap,
             columns,
             rows);
+    }
+
+    public static Xbox360InstallerLayout CreateInstaller(int width = ReferenceWidth, int height = ReferenceHeight)
+    {
+        var dashboard = Create(width, height);
+        var safe = dashboard.SafeArea;
+        var scaleX = width / (double)ReferenceWidth;
+        var scaleY = height / (double)ReferenceHeight;
+        var brandHeight = Math.Max(48, Scale(84, scaleY));
+        var footerHeight = Math.Max(28, Scale(42, scaleY));
+        var panelY = safe.Y + brandHeight + Math.Max(12, Scale(16, scaleY));
+        var panelHeight = safe.Height - brandHeight - footerHeight - Math.Max(36, Scale(52, scaleY));
+        var panel = new PixelRect(safe.X, panelY, safe.Width, panelHeight);
+        var progressWidth = Math.Min(panel.Width, Math.Max(320, Scale(704, scaleX)));
+        var progressHeight = Math.Max(12, Scale(18, scaleY));
+        var progress = new PixelRect(panel.X + (panel.Width - progressWidth) / 2, panel.Y + panel.Height / 2, progressWidth, progressHeight);
+        var optionHeight = Math.Max(44, Scale(58, scaleY));
+        return new Xbox360InstallerLayout(
+            width,
+            height,
+            safe,
+            new PixelRect(safe.X, safe.Y, safe.Width, brandHeight),
+            panel,
+            progress,
+            new PixelRect(panel.X + (panel.Width - progressWidth) / 2, progress.Y - optionHeight * 2, progressWidth, optionHeight * 3),
+            new PixelRect(safe.X, safe.Bottom - footerHeight, safe.Width, footerHeight));
     }
 
     private static int Scale(int value, double scale) => (int)Math.Round(value * scale, MidpointRounding.AwayFromZero);

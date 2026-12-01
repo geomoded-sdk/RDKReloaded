@@ -5,7 +5,7 @@ namespace RdkReloaded.Experience;
 public enum InstallerStage { Intro, VisualTransition, DarkTransition, Setup, Preparing, Installing, Complete, About, Exited, Error }
 public enum SetupChoice { Install, Exit, About }
 public enum TransitionTone { None, Black, White }
-public sealed record InstallerFrame(InstallerStage Stage, SetupChoice Focus, int ProgressPercent, string Status, bool CanCancel, bool IsSimulation, TransitionTone Tone);
+public sealed record InstallerFrame(InstallerStage Stage, SetupChoice Focus, int ProgressPercent, string Status, bool CanCancel, bool IsSimulation, TransitionTone Tone, bool ReducedMotion);
 
 public sealed class InstallerExperience
 {
@@ -17,7 +17,7 @@ public sealed class InstallerExperience
     public TimeSpan PreparationDuration { get; init; } = TimeSpan.FromSeconds(2);
     public bool ReducedMotion { get; set; }
 
-    public InstallerFrame Frame => new(Stage, _focus, InstallationProgress(), Status(), Stage is InstallerStage.Preparing or InstallerStage.Installing, true, Tone());
+    public InstallerFrame Frame => new(Stage, _focus, InstallationProgress(), Status(), Stage is InstallerStage.Preparing or InstallerStage.Installing, true, Tone(), ReducedMotion);
 
     public void Update(TimeSpan elapsed)
     {

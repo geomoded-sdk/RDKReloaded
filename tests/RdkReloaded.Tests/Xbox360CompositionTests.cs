@@ -8,7 +8,9 @@ static class Xbox360CompositionTests
         ("Xbox 360 composition stays inside the 720p target", CompositionFitsTarget),
         ("Xbox 360 composition opens a Guide panel with rows", CompositionGuidePanel),
         ("Xbox 360 composition highlights the focused tile with the accent", CompositionFocusAccent),
-        ("Xbox 360 composition scales across safe render sizes", CompositionScales)
+        ("Xbox 360 composition scales across safe render sizes", CompositionScales),
+        ("Xbox 360 composition covers every dashboard section", CompositionCoversSections),
+        ("Xbox 360 composition renders every Guide tab", CompositionCoversGuideTabs)
     ];
 
     static Task CompositionFitsTarget()
@@ -57,6 +59,44 @@ static class Xbox360CompositionTests
             Assert(composition.Layout.Width == width && composition.Layout.Height == height, "layout did not honor the target size");
             AssertWithin(composition);
         }
+        return Task.CompletedTask;
+    }
+
+    static Task CompositionCoversSections()
+    {
+        var dashboard = new Dashboard();
+        var titles = new HashSet<string>();
+        foreach (var _ in Enum.GetValues<DashboardSection>())
+        {
+            var composition = Xbox360Composer.Compose(dashboard.Frame);
+            var title = composition.Commands.Single(command => command.Role == "section-title");
+            Assert(title.Text == dashboard.Frame.SectionTitle.ToUpperInvariant(), $"section title mismatch for {dashboard.Frame.Section}");
+            Assert(composition.Commands.Any(command => command.Role == "tile"), $"no tile rendered for {dashboard.Frame.Section}");
+            AssertWithin(composition);
+            titles.Add(title.Text!);
+            dashboard.Handle(InputButton.Right);
+        }
+        Assert(titles.Count == Enum.GetValues<DashboardSection>().Length, "sections did not produce distinct titles");
+        return Task.CompletedTask;
+    }
+
+    static Task CompositionCoversGuideTabs()
+    {
+        var dashboard = new Dashboard();
+        dashboard.Handle(InputButton.QuickMenu);
+        var tabs = new HashSet<string>();
+        foreach (var _ in Enum.GetValues<GuideTab>())
+        {
+            var composition = Xbox360Composer.Compose(dashboard.Frame);
+            Assert(composition.GuideVisible, "guide should be open");
+            var header = composition.Commands.Single(command => command.Role == "guide-header");
+            Assert(header.Text == $"GUIDE \u00B7 {dashboard.Guide.Tab.ToString().ToUpperInvariant()}", $"guide header mismatch for {dashboard.Guide.Tab}");
+            Assert(composition.Commands.Any(command => command.Role == "guide-row-title"), $"no guide row rendered for {dashboard.Guide.Tab}");
+            AssertWithin(composition);
+            tabs.Add(dashboard.Guide.Tab.ToString());
+            dashboard.Handle(InputButton.Right);
+        }
+        Assert(tabs.Count == Enum.GetValues<GuideTab>().Length, "guide tabs did not cycle");
         return Task.CompletedTask;
     }
 

@@ -13,6 +13,7 @@ static class PresentationTests
         ("Xbox 360 layout stays within the overscan-safe 720p surface", Xbox360LayoutIsSafe),
         ("Xbox 360 tile viewport bounds focus without allocations", Xbox360ViewportBoundsFocus),
         ("Xbox 360 library result list bounds selection and remains honest", XboxLibraryResultListIsBounded)
+        ,("Xbox 360 installer projection keeps setup focus and simulation explicit", XboxInstallerProjectionIsSafe)
     ];
 
     static Task SettingsToggles()
@@ -138,6 +139,25 @@ static class PresentationTests
         library.SetUnavailable("Storage adapter disconnected.");
         Assert(library.Frame.SourceState == XboxLibrarySourceState.Unavailable && library.Frame.Status.Contains("disconnected", StringComparison.OrdinalIgnoreCase),
             "unavailable state was not surfaced");
+        return Task.CompletedTask;
+    }
+
+    static Task XboxInstallerProjectionIsSafe()
+    {
+        var installer = new InstallerExperience { ReducedMotion = true };
+        var intro = XboxInstallerPresentation.Project(installer.Frame);
+        Assert(intro.Surface == XboxInstallerSurface.Intro && intro.IsSimulation && intro.ReducedMotion, "intro projection lost simulation or motion state");
+        Assert(intro.Layout.SafeArea.X == 64 && intro.Layout.SafeArea.Y == 36, "installer layout escaped 720p safe area");
+        installer.Handle(InputButton.Confirm);
+        installer.Update(TimeSpan.FromSeconds(10));
+        installer.Update(TimeSpan.FromSeconds(10));
+        var setup = XboxInstallerPresentation.Project(installer.Frame);
+        Assert(setup.Surface == XboxInstallerSurface.Setup && setup.ShowsSetupOptions && setup.FocusedSetupOptionIndex == 0, "setup focus was not projected");
+        installer.Handle(InputButton.Confirm);
+        var progress = XboxInstallerPresentation.Project(installer.Frame);
+        Assert(progress.Surface == XboxInstallerSurface.Progress && progress.CanCancel && progress.RequiresOperationAdapter && progress.IsSimulation,
+            "progress projection implied an unsafe real operation");
+        Assert(XboxInstallerPresentation.NormalizeFocus((SetupChoice)99) == SetupChoice.Install, "invalid focus was not bounded");
         return Task.CompletedTask;
     }
 
