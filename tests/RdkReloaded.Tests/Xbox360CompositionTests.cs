@@ -109,7 +109,8 @@ static class Xbox360CompositionTests
         Assert(header.Contains($"#define RDK_UI_HEIGHT {layout.Height}"), "ui header height drifted");
         Assert(header.Contains($"#define RDK_UI_GUIDE_X {layout.GuidePanel.X}"), "ui header guide x drifted");
         Assert(header.Contains($"#define RDK_UI_TILE_COUNT {layout.VisibleTileCapacity}"), "ui header tile count drifted");
-        Assert(header.Contains($"static const RdkUiRect RDK_UI_GUIDE_PANEL = {{ {layout.GuidePanel.X}, {layout.GuidePanel.Y}, {layout.GuidePanel.Width}, {layout.GuidePanel.Height} }};"), "ui header guide rect drifted");
+        Assert(header.Contains($"static const RdkUiRect RDK_UI_GUIDE_PANEL RDK_UI_UNUSED = {{ {layout.GuidePanel.X}, {layout.GuidePanel.Y}, {layout.GuidePanel.Width}, {layout.GuidePanel.Height} }};"), "ui header guide rect drifted");
+        Assert(header.Contains("#define RDK_UI_UNUSED __attribute__((unused))"), "ui header lost the unused marker");
         for (var index = 0; index < layout.VisibleTileCapacity; index++)
         {
             var tile = layout.TileAt(index);

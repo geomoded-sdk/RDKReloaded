@@ -33,6 +33,12 @@ public static class Xbox360UiData
         builder.AppendLine();
         builder.AppendLine("#include <stdint.h>");
         builder.AppendLine();
+        builder.AppendLine("#if defined(__GNUC__)");
+        builder.AppendLine("#define RDK_UI_UNUSED __attribute__((unused))");
+        builder.AppendLine("#else");
+        builder.AppendLine("#define RDK_UI_UNUSED");
+        builder.AppendLine("#endif");
+        builder.AppendLine();
         builder.AppendLine("/* 1280x720 reference geometry, already overscan-safe. */");
         Define(builder, "RDK_UI_WIDTH", target.Width);
         Define(builder, "RDK_UI_HEIGHT", target.Height);
@@ -68,7 +74,7 @@ public static class Xbox360UiData
         builder.AppendLine();
 
         Define(builder, "RDK_UI_TILE_COUNT", target.VisibleTileCapacity);
-        builder.AppendLine($"static const RdkUiRect RDK_UI_TILES[{target.VisibleTileCapacity}] = {{");
+        builder.AppendLine($"static const RdkUiRect RDK_UI_TILES[{target.VisibleTileCapacity}] RDK_UI_UNUSED = {{");
         for (var index = 0; index < target.VisibleTileCapacity; index++)
         {
             var tile = target.TileAt(index);
@@ -99,14 +105,14 @@ public static class Xbox360UiData
         builder.AppendLine();
 
         Define(builder, "RDK_UI_SECTION_COUNT", Sections.Length);
-        builder.AppendLine("static const char *const RDK_UI_SECTIONS[] = {");
+        builder.AppendLine("static const char *const RDK_UI_SECTIONS[] RDK_UI_UNUSED = {");
         foreach (var section in Sections) builder.AppendLine($"\t\"{section.Label}\",");
         builder.AppendLine("};");
         builder.AppendLine();
 
         var tabs = Enum.GetValues<GuideTab>();
         Define(builder, "RDK_UI_GUIDE_TAB_COUNT", tabs.Length);
-        builder.AppendLine("static const char *const RDK_UI_GUIDE_TABS[] = {");
+        builder.AppendLine("static const char *const RDK_UI_GUIDE_TABS[] RDK_UI_UNUSED = {");
         foreach (var tab in tabs) builder.AppendLine($"\t\"{tab.ToString().ToUpperInvariant()}\",");
         builder.AppendLine("};");
         builder.AppendLine();
@@ -119,7 +125,7 @@ public static class Xbox360UiData
         builder.AppendLine($"#define {name} {value.ToString(CultureInfo.InvariantCulture)}");
 
     private static void Rect(StringBuilder builder, string name, PixelRect rect) =>
-        builder.AppendLine($"static const RdkUiRect {name} = {{ {rect.X}, {rect.Y}, {rect.Width}, {rect.Height} }};");
+        builder.AppendLine($"static const RdkUiRect {name} RDK_UI_UNUSED = {{ {rect.X}, {rect.Y}, {rect.Width}, {rect.Height} }};");
 
     private static void Color(StringBuilder builder, string name, string hex) =>
         builder.AppendLine($"#define {name} 0x{ToArgb(hex):X8}u");
