@@ -45,9 +45,13 @@ jobs:
 
       - name: Build the PowerPC toolchain
         run: |
+          set -euo pipefail
           if [ ! -x "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" ]; then
+            test -f "$HOME/xsdk/tools/toolchain/build.sh"
+            chmod +x "$HOME/xsdk/tools/toolchain/build.sh"
+            ls -la "$HOME/xsdk/tools/toolchain"
             PREFIX="$HOME/xsdk-gcc" WORK="$HOME/xsdk-gcc-work" JOBS="$(nproc)" \
-              "$HOME/xsdk/tools/toolchain/build.sh"
+              bash "$HOME/xsdk/tools/toolchain/build.sh"
             rm -rf "$HOME/xsdk-gcc-work"
           fi
           "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" --version
