@@ -7,6 +7,7 @@ enum {
 	RDK_DISCOVERY_PATH_BYTES = 260,
 	RDK_DISCOVERY_MAX_ENTRIES = 64,
 	RDK_DISCOVERY_MAX_DEPTH = 8,
+	RDK_DISCOVERY_MAX_ROOTS = 8,
 };
 
 typedef struct {
@@ -24,5 +25,7 @@ typedef struct {
 
 // Read-only, bounded discovery. It recognizes XEX2 headers only and never launches or changes an executable.
 int rdk_discover_xex2(const char *root, RdkDiscoveryResult *result);
+// Scans game:/ plus optional `scan=<path>` lines from a dashboard-owned configuration file.
+int rdk_discover_configured_xex2(const char *config_path, RdkDiscoveryResult *result);
 
 #endif

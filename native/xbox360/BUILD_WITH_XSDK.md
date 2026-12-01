@@ -22,6 +22,18 @@ cmake --build build/xbox360
 
 The resulting `build/xbox360/rdk_reloaded_xex.xex` is the minimal native bootstrap. It opens a vblank-paced 720p charcoal RDK surface with a bitmap-font header/status, polls the supported first controller, and exits with Back. Selecting **LIBRARY** triggers a bounded, read-only scan of `game:/`; only files carrying an `XEX2` prefix are counted, and none are launched or patched. It is not yet the full dashboard; its purpose is to prove the title lifecycle before broader storage and library adapters are enabled.
 
+### Additional scan locations
+
+The scanner always checks `game:/` and optionally reads `game:/rdk-reloaded-scan.cfg`. Add up to eight explicit roots, one per line, using `scan=`. The paths use xsdk's documented drive names and are read-only:
+
+```ini
+# Examples; only configure locations you intend to scan.
+scan=hdd:/Games
+scan=usb0:/RDKLibrary
+```
+
+Missing drives/paths are skipped. The current bootstrap limits recursion to eight levels and retained candidates to 64, so it remains bounded on console hardware.
+
 ## Verification path
 
 1. Inspect the build output and the title log generated beside the XEX.
