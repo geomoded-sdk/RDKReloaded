@@ -73,7 +73,7 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 			xsdk_text_draw(768, 286 + (int32_t)(index * 24), 1, index == quick_selected ? 0xFF107C10 : 0xFFFFFFFF, quick_items[index]);
 		xsdk_text_draw(768, 426, 1, 0xFF9EA7A8, "START or B closes");
 	}
-	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD  Navigate     A  Select     START  Quick Menu     BACK  Exit");
+	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD  Navigate     A  Select     X  Inspect     START  Quick Menu     BACK  Exit");
 }
 
 static int run_dashboard(uint32_t width, uint32_t height)
@@ -115,6 +115,11 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			library_selected--;
 		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
 			library_selected++;
+		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_X && discovery.candidate_count > 0) {
+			const RdkXexCandidate *const candidate = &discovery.candidates[library_selected];
+			(void)snprintf(discovery_status, sizeof discovery_status, "XEX2 candidate: %llu KiB. No launchability claim.", (unsigned long long)(candidate->size_bytes / 1024ULL));
+			status = discovery_status;
+		}
 		if (!quick_menu && pressed & INPUT_GAMEPAD_A) {
 			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
 			else if (selected == 1) {
