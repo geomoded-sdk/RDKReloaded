@@ -12,6 +12,7 @@
 #include "xsdk/text.h"
 
 #include "xsdk_discovery.h"
+#include "xsdk_preferences.h"
 
 enum {
 	RDK_BUFFERS = 2,
@@ -23,6 +24,7 @@ enum {
 static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS" };
 static RdkDiscoveryResult discovery;
 static char discovery_status[128];
+static RdkPreferences preferences;
 
 static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, int quick_menu, const char *status)
 {
@@ -45,7 +47,7 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, i
 
 static int run_dashboard(uint32_t width, uint32_t height)
 {
-	uint32_t selected = 0;
+	uint32_t selected = preferences.selected_section;
 	uint16_t previous_buttons = 0;
 	int quick_menu = 0;
 	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
@@ -72,7 +74,13 @@ static int run_dashboard(uint32_t width, uint32_t height)
 				status = discovery_status;
 			}
 			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";
-			else status = "Settings persist only dashboard preferences through a future adapter.";
+		else {
+			preferences.reduced_motion = preferences.reduced_motion ? 0 : 1;
+			preferences.selected_section = selected;
+			if (rdk_preferences_save("game:/rdk-reloaded.cfg", &preferences) == 0)
+				status = preferences.reduced_motion ? "Reduced motion enabled and saved." : "Reduced motion disabled and saved.";
+			else status = "Could not save dashboard preferences; no system setting changed.";
+		}
 		}
 		uint32_t address = 0;
 		const NTSTATUS begin = xsdk_present_begin(&address, RDK_BEGIN_TIMEOUT_MS);
@@ -90,6 +98,9 @@ static int run_dashboard(uint32_t width, uint32_t height)
 int main(void)
 {
 	xsdk_log_write("rdk: XEX bootstrap starting; Back exits the development title");
+	rdk_preferences_defaults(&preferences);
+	const int preference_result = rdk_preferences_load("game:/rdk-reloaded.cfg", &preferences);
+	if (preference_result < 0) xsdk_log_write("rdk: preferences invalid or unreadable; using defaults");
 	NTSTATUS status = xsdk_gpu_open();
 	if (!NT_SUCCESS(status)) {
 		xsdk_log_write("rdk: xsdk_gpu_open failed: 0x%08X", (unsigned)status);
