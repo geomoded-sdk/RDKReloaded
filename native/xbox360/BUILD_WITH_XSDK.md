@@ -20,7 +20,7 @@ cmake -S native/xbox360 -B build/xbox360 -G Ninja \
 cmake --build build/xbox360
 ```
 
-The resulting `build/xbox360/rdk_reloaded_xex.xex` is the minimal native bootstrap. It opens a vblank-paced 720p charcoal RDK surface with a bitmap-font header/status, polls the supported first controller, and exits with Back. It is not yet the full dashboard; its purpose is to prove the title lifecycle before renderer, storage and library adapters are enabled.
+The resulting `build/xbox360/rdk_reloaded_xex.xex` is the minimal native bootstrap. It opens a vblank-paced 720p charcoal RDK surface with a bitmap-font header/status, polls the supported first controller, and exits with Back. Selecting **LIBRARY** triggers a bounded, read-only scan of `game:/`; only files carrying an `XEX2` prefix are counted, and none are launched or patched. It is not yet the full dashboard; its purpose is to prove the title lifecycle before broader storage and library adapters are enabled.
 
 ## Verification path
 

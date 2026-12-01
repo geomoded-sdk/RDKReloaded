@@ -3,12 +3,15 @@
 // vblank-paced presentation and graceful Back exit. Dashboard rendering is deliberately incremental.
 
 #include <stdint.h>
+#include <stdio.h>
 
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/text.h"
+
+#include "xsdk_discovery.h"
 
 enum {
 	RDK_BUFFERS = 2,
@@ -18,6 +21,8 @@ enum {
 };
 
 static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS" };
+static RdkDiscoveryResult discovery;
+static char discovery_status[128];
 
 static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, int quick_menu, const char *status)
 {
@@ -28,7 +33,7 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, i
 		xsdk_text_draw(64 + (int32_t)(index * 170), 192, 1, index == selected ? 0xFF107C10 : 0xFF9EA7A8, sections[index]);
 	xsdk_text_draw(64, 286, 1, 0xFFFFFFFF, sections[selected]);
 	xsdk_text_draw(64, 326, 1, 0xFF9EA7A8, status);
-	xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "Content is shown only after a verified storage adapter supplies it.");
+		xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "Candidates are never treated as launchable until a verified adapter confirms it.");
 	if (quick_menu) {
 		xsdk_text_draw(768, 246, 1, 0xFF107C10, "QUICK MENU");
 		xsdk_text_draw(768, 286, 1, 0xFFFFFFFF, "HOME");
@@ -61,7 +66,11 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			selected = (selected + 1) % (sizeof sections / sizeof sections[0]);
 		if (!quick_menu && pressed & INPUT_GAMEPAD_A) {
 			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
-			else if (selected == 1) status = "Library waits for verified XEX2 discovery results.";
+			else if (selected == 1) {
+				(void)rdk_discover_xex2("game:/", &discovery);
+				(void)snprintf(discovery_status, sizeof discovery_status, "Library scan found %u XEX2 candidate(s), %u invalid .xex file(s).", (unsigned)discovery.candidate_count, (unsigned)discovery.invalid_xex);
+				status = discovery_status;
+			}
 			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";
 			else status = "Settings persist only dashboard preferences through a future adapter.";
 		}
