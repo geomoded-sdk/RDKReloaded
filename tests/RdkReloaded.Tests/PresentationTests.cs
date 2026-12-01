@@ -172,7 +172,7 @@ static class PresentationTests
         Assert(frame.Layout.SafeArea.X == 64 && frame.SystemRows.Count == 10, "system rows were not bounded for 720p");
         Assert(frame.SelectedStorageIndex == 11 && frame.FirstVisibleStorageIndex == 2 && frame.VisibleStorageCount == 10, "storage focus window was not bounded");
         Assert(presentation.RequestStorageAction(XboxStorageAction.DeleteRequested) == XboxStorageAction.Blocked, "destructive storage action was not blocked");
-        Assert(presentation.Frame.Status.Contains("never executes", StringComparison.OrdinalIgnoreCase), "blocked action did not explain the safety boundary");
+        Assert(presentation.Frame().Status.Contains("never executes", StringComparison.OrdinalIgnoreCase), "blocked action did not explain the safety boundary");
         return Task.CompletedTask;
     }
 
