@@ -1,3 +1,5 @@
+using RdkReloaded.Design;
+
 namespace RdkReloaded.Experience;
 
 public enum DashboardSection { Home, Library, Applications, Tools, Settings, SystemInformation }
@@ -51,6 +53,8 @@ public sealed class Dashboard
     public DashboardSection Section => Sections[_sectionIndex];
     public DashboardAction? LastAction { get; private set; }
     public string? Notice => _notice;
+    /// <summary>Static geometry for a target adapter; callers can cache it and avoid per-frame layout work.</summary>
+    public Xbox360DashboardLayout GetXbox360Layout(int width = Xbox360Layout.ReferenceWidth, int height = Xbox360Layout.ReferenceHeight) => Xbox360Layout.Create(width, height);
 
     public DashboardFrame Frame
     {

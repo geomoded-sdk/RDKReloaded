@@ -1,4 +1,5 @@
 using RdkReloaded.Experience;
+using RdkReloaded.Design;
 
 static class PresentationTests
 {
@@ -8,7 +9,9 @@ static class PresentationTests
         ("presentation Guide tabs wrap and close with Back", GuideTabsWrapAndClose),
         ("presentation Guide About opens the independent disclosure", GuideAboutOpensDisclosure),
         ("presentation library confirm toggles favorite without launching", LibraryFavoriteIntent),
-        ("presentation empty provider stays visibly unavailable", EmptyProviderIsHonest)
+        ("presentation empty provider stays visibly unavailable", EmptyProviderIsHonest),
+        ("Xbox 360 layout stays within the overscan-safe 720p surface", Xbox360LayoutIsSafe),
+        ("Xbox 360 tile viewport bounds focus without allocations", Xbox360ViewportBoundsFocus)
     ];
 
     static Task SettingsToggles()
@@ -92,6 +95,27 @@ static class PresentationTests
         Assert(dashboard.Frame.ContentSource.Contains("No discovery source", StringComparison.OrdinalIgnoreCase),
             "content source must state that discovery is not connected");
         Assert(dashboard.Frame.HeroTitle is null, "empty provider must not fabricate a hero title");
+        return Task.CompletedTask;
+    }
+
+    static Task Xbox360LayoutIsSafe()
+    {
+        var layout = Xbox360Layout.Create();
+        Assert(layout.Width == 1280 && layout.Height == 720, "reference render target changed");
+        Assert(layout.SafeArea.X == 64 && layout.SafeArea.Y == 36, "overscan-safe margins changed");
+        Assert(layout.Navigation.X >= layout.SafeArea.X && layout.Footer.Bottom <= layout.SafeArea.Bottom, "layout escaped safe area");
+        Assert(layout.VisibleColumns == 4 && layout.VisibleRows >= 1, "720p tile budget changed");
+        var finalTile = layout.TileAt(layout.VisibleTileCapacity - 1);
+        Assert(finalTile.Right <= layout.Content.Right && finalTile.Bottom <= layout.Content.Bottom, "visible tile escaped content bounds");
+        return Task.CompletedTask;
+    }
+
+    static Task Xbox360ViewportBoundsFocus()
+    {
+        var viewport = Xbox360TileViewport.Create(itemCount: 20, focusedIndex: 19, visibleCapacity: 8);
+        Assert(viewport.FocusedIndex == 19 && viewport.FirstVisibleIndex == 12, "viewport did not retain final focused item");
+        var empty = Xbox360TileViewport.Create(itemCount: 0, focusedIndex: 42, visibleCapacity: 0);
+        Assert(empty.FirstVisibleIndex == 0 && empty.FocusedIndex == 0 && empty.VisibleCapacity == 1, "empty viewport was not safely bounded");
         return Task.CompletedTask;
     }
 

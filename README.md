@@ -28,6 +28,8 @@ dotnet run --project src/RdkReloaded.App -- patch .\sample.xex .\output\sample.d
 
 The patch command only accepts a source with the `XEX2` signature, refuses an existing output or source overwrite, backs up the source, and verifies the generated output. It blocks common system executable names. See [LIMITATIONS.md](LIMITATIONS.md) before using it.
 
+`scan <folder>` is the PC host’s real, read-only discovery command. It scans only paths you explicitly supply, recognizes XEX2 signatures, de-duplicates paths, and stores a local cache under `.rdk/`. Its output is always a candidate list—not a claim that a title is a game, installable, or launchable.
+
 ## Project layout
 
 - `src/RdkReloaded.Core` — platform-neutral domain logic, patch safety framework, experience states, and settings.
@@ -43,6 +45,7 @@ The current host is a development foundation, not a deployable Xbox 360 XEX. A n
 | `dashboard-demo` | Renders dashboard state transitions in the development console. |
 | `pc-dashboard` | Runs a keyboard-controlled, controller-semantic PC dashboard host. |
 | `library-demo` | Renders the PC presentation model for search, categories, favorites, and availability. |
+| `scan <folder> [--refresh]` | Discovers XEX2 candidates in explicitly selected local folders; never launches them. |
 | `installer-demo` | Renders a deterministic installer simulation. |
 | `inspect <source>` | Displays the XEX patcher file-information panel and a safe output suggestion. |
 | `patch <source> <output>` | Runs the safe verified-copy operation. |

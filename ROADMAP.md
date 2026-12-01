@@ -17,6 +17,7 @@ The initial repository contained only a 13-byte `README.md`; there were no sourc
 - [x] Windows CI definition that builds and runs the dependency-free regression harness when a .NET SDK is available.
 - [x] Separate C++ native-runtime core with adapter contracts, storage discovery, conservative XEX identification, caching, metadata/cover association, file-management boundary, plugin lifecycle, and native regression tests.
 - [x] Controller-first PC dashboard host with an original Guide, library search/category/favorites presentation, explicit unavailable states, and keyboard fallback.
+- [x] Xbox-oriented native frame loop with 720p design constraints, semantic controller input, renderer contract, frame-hitch clamping, and host regression coverage.
 
 ## Next priorities
 

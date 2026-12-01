@@ -1,4 +1,5 @@
 using RdkReloaded.Experience;
+using RdkReloaded.Discovery;
 using RdkReloaded.Patching;
 using RdkReloaded.Settings;
 
@@ -16,9 +17,10 @@ var tests = new (string Name, Func<Task> Execute)[]
     ("keyboard fallback exposes the quick menu action", KeyboardQuickMenuFallback),
     ("dashboard reports actions without attempting a platform launch", DashboardActivation),
     ("library presentation filters, de-duplicates and tracks favorites", LibraryPresentationFilters),
+    ("PC discovery identifies XEX2 candidates and safely caches them", HostDiscoveryScansAndCaches),
     ("settings persist through atomic replacement", SettingsPersist)
 };
-tests = [.. tests, .. PresentationTests.All];
+tests = [.. tests, .. PresentationTests.All, .. Xbox360CompositionTests.All];
 var failures = 0;
 foreach (var test in tests)
 {
@@ -149,6 +151,23 @@ static Task LibraryPresentationFilters()
     library.SetCategory("Games");
     Assert(library.Frame.Entries.Single().Id == "b", "category filter failed");
     return Task.CompletedTask;
+}
+
+static async Task HostDiscoveryScansAndCaches()
+{
+    var root = Path.Combine(Path.GetTempPath(), "rdk-reloaded-discovery", Guid.NewGuid().ToString("N"));
+    var nested = Path.Combine(root, "Games", "Alpha");
+    Directory.CreateDirectory(nested);
+    await File.WriteAllBytesAsync(Path.Combine(nested, "default.xex"), "XEX2 mock development candidate"u8.ToArray());
+    await File.WriteAllBytesAsync(Path.Combine(nested, "invalid.xex"), "not an xex"u8.ToArray());
+    var cache = Path.Combine(root, "cache", "library.json");
+    var discovery = new HostLibraryDiscovery();
+    var scanned = await discovery.LoadOrScanAsync([root, root], cache, refresh: true);
+    Assert(!scanned.FromCache && scanned.Entries.Count == 1 && scanned.InvalidCandidates == 1, "discovery did not filter candidates correctly");
+    Assert(scanned.Entries[0].Availability.Contains("unverified", StringComparison.OrdinalIgnoreCase), "candidate launchability was overstated");
+    var cached = await discovery.LoadOrScanAsync([root], cache);
+    Assert(cached.FromCache && cached.Entries.Count == 1, "discovery cache was not reused");
+    Directory.Delete(root, true);
 }
 
 static async Task SettingsPersist()

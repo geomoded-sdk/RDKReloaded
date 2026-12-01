@@ -1,0 +1,32 @@
+# Building the RDK Reloaded XEX with xsdk
+
+The native title uses the public, from-scratch [xenosworks/xsdk](https://github.com/xenosworks/xsdk) toolchain. It is not built with the Microsoft XDK and this repository does not vendor a toolchain.
+
+## Prerequisites
+
+- Linux or WSL Debian/Ubuntu environment supported by xsdk.
+- xsdk cloned and built according to its `docs/GETTING_STARTED.md`; its GCC/newlib toolchain installs as `powerpc-xsdk-elf` (default prefix: `~/xsdk-gcc`).
+- CMake, Ninja, Python 3 and the xsdk build prerequisites documented upstream.
+- An RGH/JTAG console for hardware testing. This target is not claimed to run on an unmodified retail console.
+
+## Configure and build
+
+Run from the repository root inside the Linux environment:
+
+```bash
+cmake -S native/xbox360 -B build/xbox360 -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+  -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc"
+cmake --build build/xbox360
+```
+
+The resulting `build/xbox360/rdk_reloaded_xex.xex` is the minimal native bootstrap. It opens a vblank-paced 720p charcoal surface, polls the supported first controller, and exits with Back. It is not yet the full dashboard; its purpose is to prove the title lifecycle before renderer, storage and library adapters are enabled.
+
+## Verification path
+
+1. Inspect the build output and the title log generated beside the XEX.
+2. Smoke test in Xenia Canary only as an early crash check when appropriate.
+3. Copy the XEX to a controlled RGH/JTAG development console, launch it manually, and read its log.
+4. Record device, dashboard/kernel environment, controller connection and results before declaring hardware support.
+
+Do not deploy this to system dashboard/boot locations. It is a standalone development title.

@@ -10,6 +10,7 @@ add_library(rdk_native_core
     src/metadata.cpp
     src/plugin_registry.cpp
     src/runtime.cpp
+    src/xbox360_runtime.cpp
     src/xex_inspector.cpp)
 target_include_directories(rdk_native_core PUBLIC include)
 target_compile_features(rdk_native_core PUBLIC cxx_std_11)
@@ -19,16 +20,13 @@ if(RDK_BUILD_TESTS)
     add_executable(rdk_native_core_tests tests/core_tests.cpp)
     target_link_libraries(rdk_native_core_tests PRIVATE rdk_native_core)
     add_test(NAME rdk_native_core_tests COMMAND rdk_native_core_tests)
+    add_executable(rdk_xbox360_runtime_tests tests/xbox360_runtime_tests.cpp)
+    target_link_libraries(rdk_xbox360_runtime_tests PRIVATE rdk_native_core)
+    add_test(NAME rdk_xbox360_runtime_tests COMMAND rdk_xbox360_runtime_tests)
 endif()
 
-# This project intentionally does not invent an Xbox 360 compiler, SDK path, or launch API.
-# A verified, legitimate target toolchain supplies this adapter and owns XEX packaging.
+# Cross compilation must set a toolchain before CMake's first project() call. The XEX title is a standalone
+# project at native/xbox360 and uses xenosworks/xsdk's verified CMake toolchain and xsdk_add_xex().
 if(RDK_BUILD_XEX)
-    if(NOT DEFINED RDK_XBOX360_ADAPTER_DIR OR RDK_XBOX360_ADAPTER_DIR STREQUAL "")
-        message(FATAL_ERROR "RDK_BUILD_XEX requires RDK_XBOX360_ADAPTER_DIR from a verified Xbox 360 homebrew toolchain. No XEX target is supplied by this host-only repository.")
-    endif()
-    if(NOT EXISTS "${RDK_XBOX360_ADAPTER_DIR}/CMakeLists.txt")
-        message(FATAL_ERROR "RDK_XBOX360_ADAPTER_DIR does not contain the required toolchain adapter CMakeLists.txt.")
-    endif()
-    add_subdirectory("${RDK_XBOX360_ADAPTER_DIR}" rdk_xbox360_adapter)
+    message(FATAL_ERROR "Configure -S native/xbox360 directly with -DCMAKE_TOOLCHAIN_FILE=<xsdk>/cmake/xsdk.cmake. See native/xbox360/BUILD_WITH_XSDK.md.")
 endif()

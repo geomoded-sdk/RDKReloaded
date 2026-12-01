@@ -1,4 +1,5 @@
 using RdkReloaded.Experience;
+using RdkReloaded.Discovery;
 using RdkReloaded.Patching;
 
 return await RunAsync(args);
@@ -47,6 +48,18 @@ static async Task<int> RunAsync(string[] args)
         return 0;
     }
 
+    if (args.Length >= 2 && args[0].Equals("scan", StringComparison.OrdinalIgnoreCase))
+    {
+        var refresh = args.Any(argument => argument.Equals("--refresh", StringComparison.OrdinalIgnoreCase));
+        var scanLocations = args.Skip(1).Where(argument => !argument.StartsWith("--", StringComparison.Ordinal)).ToArray();
+        var cachePath = Path.Combine(Environment.CurrentDirectory, ".rdk", "library-cache.json");
+        var result = await new HostLibraryDiscovery().LoadOrScanAsync(scanLocations, cachePath, refresh);
+        Console.WriteLine($"RDK PC discovery: {result.Entries.Count} XEX2 candidate(s), {result.FilesExamined} file(s) examined{(result.FromCache ? " (cache)" : string.Empty)}.");
+        foreach (var entry in result.Entries) Console.WriteLine($"  {entry.DisplayName} | {entry.SizeBytes:N0} bytes | {entry.Availability}\n    {entry.FullPath}");
+        foreach (var message in result.Messages) Console.WriteLine("  " + message);
+        return 0;
+    }
+
     if (args.Length == 1 && args[0].Equals("pc-dashboard", StringComparison.OrdinalIgnoreCase))
     {
         RunPcDashboard();
@@ -59,6 +72,7 @@ static async Task<int> RunAsync(string[] args)
     Console.WriteLine("  installer-demo                            Render installer state progression");
     Console.WriteLine("  dashboard-demo                            Render dashboard / controller model");
     Console.WriteLine("  library-demo                              Render PC library presentation model");
+    Console.WriteLine("  scan <folder> [--refresh]                 Discover XEX2 candidates in selected PC folders");
     Console.WriteLine("  pc-dashboard                              Run the keyboard-controlled PC dashboard host");
     return 0;
 }

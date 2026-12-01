@@ -1,0 +1,93 @@
+namespace RdkReloaded.Design;
+
+/// <summary>Integer-pixel rectangles so a native renderer can avoid per-frame layout allocations.</summary>
+public readonly record struct PixelRect(int X, int Y, int Width, int Height)
+{
+    public int Right => X + Width;
+    public int Bottom => Y + Height;
+}
+
+/// <summary>
+/// Renderer-neutral dashboard geometry. The reference layout protects a 5% overscan-safe region at 1280×720,
+/// keeps four 240×320 tiles visible, and leaves space for a 448-pixel Guide panel.
+/// </summary>
+public readonly record struct Xbox360DashboardLayout(
+    int Width,
+    int Height,
+    PixelRect SafeArea,
+    PixelRect Navigation,
+    PixelRect Content,
+    PixelRect GuidePanel,
+    PixelRect Footer,
+    int TileWidth,
+    int TileHeight,
+    int TileGap,
+    int VisibleColumns,
+    int VisibleRows)
+{
+    public int VisibleTileCapacity => VisibleColumns * VisibleRows;
+
+    public PixelRect TileAt(int index)
+    {
+        if (index < 0 || index >= VisibleTileCapacity) throw new ArgumentOutOfRangeException(nameof(index));
+        var column = index % VisibleColumns;
+        var row = index / VisibleColumns;
+        return new PixelRect(Content.X + column * (TileWidth + TileGap), Content.Y + row * (TileHeight + TileGap), TileWidth, TileHeight);
+    }
+}
+
+public readonly record struct Xbox360TileViewport(int FirstVisibleIndex, int FocusedIndex, int VisibleCapacity)
+{
+    public static Xbox360TileViewport Create(int itemCount, int focusedIndex, int visibleCapacity)
+    {
+        if (itemCount <= 0) return new Xbox360TileViewport(0, 0, Math.Max(1, visibleCapacity));
+        var capacity = Math.Max(1, visibleCapacity);
+        var focus = Math.Clamp(focusedIndex, 0, itemCount - 1);
+        var first = Math.Max(0, focus - capacity + 1);
+        first = Math.Min(first, Math.Max(0, itemCount - capacity));
+        return new Xbox360TileViewport(first, focus, capacity);
+    }
+}
+
+public static class Xbox360Layout
+{
+    public const int ReferenceWidth = 1280;
+    public const int ReferenceHeight = 720;
+    public const int SafeMarginX = 64;
+    public const int SafeMarginY = 36;
+    public const int ReferenceGuideWidth = 448;
+
+    public static Xbox360DashboardLayout Create(int width = ReferenceWidth, int height = ReferenceHeight)
+    {
+        if (width < 640 || height < 360) throw new ArgumentOutOfRangeException(nameof(width), "The dashboard requires at least a 640×360 render target.");
+        var scaleX = width / (double)ReferenceWidth;
+        var scaleY = height / (double)ReferenceHeight;
+        var marginX = Math.Max(16, Scale(SafeMarginX, scaleX));
+        var marginY = Math.Max(12, Scale(SafeMarginY, scaleY));
+        var safe = new PixelRect(marginX, marginY, width - marginX * 2, height - marginY * 2);
+        var navigationHeight = Math.Max(32, Scale(56, scaleY));
+        var footerHeight = Math.Max(28, Scale(42, scaleY));
+        var content = new PixelRect(safe.X, safe.Y + navigationHeight + Scale(20, scaleY), safe.Width, safe.Height - navigationHeight - footerHeight - Scale(32, scaleY));
+        var tileWidth = Math.Max(120, Scale(DesignTokens.TileWidth, scaleX));
+        var tileHeight = Math.Max(160, Scale(DesignTokens.TileHeight, scaleY));
+        var tileGap = Math.Max(6, Scale(DesignTokens.TileGap, Math.Min(scaleX, scaleY)));
+        var columns = Math.Max(1, Math.Min(4, (content.Width + tileGap) / (tileWidth + tileGap)));
+        var rows = Math.Max(1, Math.Min(2, (content.Height + tileGap) / (tileHeight + tileGap)));
+        var guideWidth = Math.Min(safe.Width, Math.Max(240, Scale(ReferenceGuideWidth, scaleX)));
+        return new Xbox360DashboardLayout(
+            width,
+            height,
+            safe,
+            new PixelRect(safe.X, safe.Y, safe.Width, navigationHeight),
+            content,
+            new PixelRect(safe.Right - guideWidth, safe.Y, guideWidth, safe.Height),
+            new PixelRect(safe.X, safe.Bottom - footerHeight, safe.Width, footerHeight),
+            tileWidth,
+            tileHeight,
+            tileGap,
+            columns,
+            rows);
+    }
+
+    private static int Scale(int value, double scale) => (int)Math.Round(value * scale, MidpointRounding.AwayFromZero);
+}

@@ -13,6 +13,7 @@
 - `PluginRegistry`: explicit in-process plugin lifecycle registry; it does not dynamically load arbitrary code.
 - `IApplicationLauncher`: a contract only. A target adapter must prove supported launch behavior before returning `Ready`.
 - `ISystemInformationProvider` and `IConfigurationStore`: target-owned boundaries for verified system information and dashboard-only preferences. Neither exposes firmware/system-setting writes.
+- `XboxRuntimeLoop`: a per-frame target loop with a 1280×720 layout target, semantic controller input, renderer lifecycle, 16 ms baseline timing and a 100 ms hitch clamp. See [xbox360/README.md](xbox360/README.md).
 
 ## Host verification
 

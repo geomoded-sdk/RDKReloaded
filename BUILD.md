@@ -33,6 +33,10 @@ The C++ native-core host tests can be built independently when CMake and a C++ c
 ./scripts/verify-native.ps1 -Configuration Release
 ```
 
+The native test suite includes an Xbox-runtime-loop regression target. It validates semantic controller delivery, a 16 ms initial frame budget, 100 ms hitch clamping, and balanced renderer frames without requiring Xbox SDK headers.
+
+For the actual clean-room XEX bootstrap, follow [native/xbox360/BUILD_WITH_XSDK.md](native/xbox360/BUILD_WITH_XSDK.md). It uses `xenosworks/xsdk` in Linux/WSL and produces a standalone development title for controlled RGH/JTAG testing; it is not a retail-dashboard replacement.
+
 ## Current local verification blocker
 
 On 2026-12-01 the active shell had no discoverable `dotnet` SDK/host, CMake, or C++ compiler on `PATH`. The source was structurally validated, but the PC and native test harnesses could not execute locally. The GitHub Actions workflow provisions .NET 10 and uses the hosted Windows C++ toolchain to validate both host implementations.

@@ -6,4 +6,4 @@ build/
 *.xex
 *.bak
 *.rdk-patched.*
-
+.rdk/
