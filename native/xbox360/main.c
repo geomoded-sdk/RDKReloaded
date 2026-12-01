@@ -14,6 +14,7 @@
 #include "xsdk/system.h"
 
 #include "xsdk_discovery.h"
+#include "xsdk_launcher.h"
 #include "xsdk_preferences.h"
 
 enum {
@@ -56,7 +57,7 @@ static void draw_library_rows(uint32_t selected)
 	xsdk_text_draw(64, 606, 1, 0xFF9EA7A8, "XEX2 signature verified only; title type and launch support remain unverified.");
 }
 
-static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, const char *status)
+static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, int launch_armed, const char *status)
 {
 	xsdk_gpu_set_target(width, height);
 	xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
@@ -73,7 +74,12 @@ static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, u
 			xsdk_text_draw(768, 286 + (int32_t)(index * 24), 1, index == quick_selected ? 0xFF107C10 : 0xFFFFFFFF, quick_items[index]);
 		xsdk_text_draw(768, 426, 1, 0xFF9EA7A8, "START or B closes");
 	}
-	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD  Navigate     A  Select     X  Inspect     START  Quick Menu     BACK  Exit");
+	if (launch_armed) {
+		xsdk_text_draw(768, 506, 1, 0xFFFFC000, "LAUNCH CONFIRMATION");
+		xsdk_text_draw(768, 530, 1, 0xFFFFFFFF, "A launches the selected XEX.");
+		xsdk_text_draw(768, 554, 1, 0xFF9EA7A8, "B or BACK cancels.");
+	}
+	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD Navigate  A Select  X Inspect  Y Arm launch  START Menu  BACK Exit");
 }
 
 static int run_dashboard(uint32_t width, uint32_t height)
@@ -81,6 +87,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 	uint32_t selected = preferences.selected_section;
 	uint32_t library_selected = 0;
 	uint32_t quick_selected = 0;
+	int launch_armed = 0;
 	uint16_t previous_buttons = 0;
 	int quick_menu = 0;
 	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
@@ -89,17 +96,25 @@ static int run_dashboard(uint32_t width, uint32_t height)
 		const uint32_t input_status = XamInputGetState(0, 0, &input);
 		const uint16_t buttons = input_status == ERROR_SUCCESS ? input.gamepad.buttons : 0;
 		const uint16_t pressed = buttons & (uint16_t)~previous_buttons;
+		const int launch_confirmed = launch_armed && !quick_menu && (pressed & INPUT_GAMEPAD_A);
 		previous_buttons = buttons;
 		if (pressed & INPUT_GAMEPAD_BACK) {
 			if (quick_menu) quick_menu = 0;
+			else if (launch_armed) { launch_armed = 0; status = "Launch cancelled."; }
 			else return 0;
 		}
-		if (pressed & INPUT_GAMEPAD_START) quick_menu = !quick_menu;
-		if (quick_menu && pressed & INPUT_GAMEPAD_DPAD_UP)
+		if (launch_armed && pressed & INPUT_GAMEPAD_B) { launch_armed = 0; status = "Launch cancelled."; }
+		if (launch_confirmed) {
+			const int launch_result = rdk_launch_confirmed_candidate(&discovery.candidates[library_selected]);
+			launch_armed = 0;
+			if (launch_result != 0) status = "Launch failed before title exit; candidate remains selected.";
+		}
+		if (!launch_armed && pressed & INPUT_GAMEPAD_START) quick_menu = !quick_menu;
+		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_DPAD_UP)
 			quick_selected = quick_selected == 0 ? (uint32_t)(sizeof quick_items / sizeof quick_items[0] - 1) : quick_selected - 1;
-		if (quick_menu && pressed & INPUT_GAMEPAD_DPAD_DOWN)
+		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_DPAD_DOWN)
 			quick_selected = (quick_selected + 1) % (sizeof quick_items / sizeof quick_items[0]);
-		if (quick_menu && pressed & INPUT_GAMEPAD_A) {
+		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_A) {
 			quick_menu = 0;
 			if (quick_selected == 0) { selected = 0; status = "Quick Menu returned to Home."; }
 			else if (quick_selected == 1) { selected = 0; status = "Recent activity is unavailable until verified history is connected."; }
@@ -107,20 +122,26 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			else if (quick_selected == 3) status = "No RDK Reloaded notifications are available.";
 			else { selected = 3; status = "Quick Menu opened Settings."; }
 		}
-		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_LEFT)
+		if (!quick_menu && !launch_armed && pressed & INPUT_GAMEPAD_DPAD_LEFT)
 			selected = selected == 0 ? (uint32_t)(sizeof sections / sizeof sections[0] - 1) : selected - 1;
-		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
+		if (!quick_menu && !launch_armed && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
 			selected = (selected + 1) % (sizeof sections / sizeof sections[0]);
-		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_UP && library_selected > 0)
+		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_UP && library_selected > 0)
 			library_selected--;
-		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
+		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
 			library_selected++;
-		if (!quick_menu && selected == 1 && pressed & INPUT_GAMEPAD_X && discovery.candidate_count > 0) {
+		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_X && discovery.candidate_count > 0) {
 			const RdkXexCandidate *const candidate = &discovery.candidates[library_selected];
 			(void)snprintf(discovery_status, sizeof discovery_status, "XEX2 candidate: %llu KiB. No launchability claim.", (unsigned long long)(candidate->size_bytes / 1024ULL));
 			status = discovery_status;
 		}
-		if (!quick_menu && pressed & INPUT_GAMEPAD_A) {
+		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_Y && discovery.candidate_count > 0) {
+			if (rdk_candidate_is_launchable(&discovery.candidates[library_selected], discovery_status, sizeof discovery_status)) {
+				launch_armed = 1;
+				status = "Launch is armed. A confirms; B or BACK cancels. Compatibility is not guaranteed.";
+			} else status = discovery_status;
+		}
+		if (!quick_menu && !launch_confirmed && pressed & INPUT_GAMEPAD_A) {
 			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
 			else if (selected == 1) {
 				(void)rdk_discover_configured_xex2("game:/rdk-reloaded-scan.cfg", &discovery);
@@ -145,7 +166,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			return 1;
 		}
 
-		draw_dashboard(width, height, selected, library_selected, quick_menu, quick_selected, status);
+		draw_dashboard(width, height, selected, library_selected, quick_menu, quick_selected, launch_armed, status);
 		xsdk_gpu_resolve(address, width, height, RDK_BACKGROUND_ARGB);
 		xsdk_present_end();
 	}
