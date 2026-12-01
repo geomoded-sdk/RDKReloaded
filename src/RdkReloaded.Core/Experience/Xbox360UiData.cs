@@ -87,6 +87,8 @@ public static class Xbox360UiData
         Color(builder, "RDK_UI_BACKGROUND", DesignTokens.Background);
         Color(builder, "RDK_UI_SURFACE", DesignTokens.Surface);
         Color(builder, "RDK_UI_SURFACE_RAISED", DesignTokens.SurfaceRaised);
+        Color(builder, "RDK_UI_HERO_SURFACE", DesignTokens.HeroSurface);
+        Color(builder, "RDK_UI_HERO_LINE", DesignTokens.HeroLine);
         Color(builder, "RDK_UI_TEXT_PRIMARY", DesignTokens.TextPrimary);
         Color(builder, "RDK_UI_TEXT_MUTED", DesignTokens.TextMuted);
         Color(builder, "RDK_UI_TEXT_DISABLED", DesignTokens.TextDisabled);

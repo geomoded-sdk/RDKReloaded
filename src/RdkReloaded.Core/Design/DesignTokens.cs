@@ -6,6 +6,8 @@ public static class DesignTokens
     public const string Background = "#101112";
     public const string Surface = "#1A1D1E";
     public const string SurfaceRaised = "#252A2B";
+    public const string HeroSurface = "#14191A";
+    public const string HeroLine = "#2A3838";
     public const string Accent = "#107C10";
     public const string AccentBright = "#16A416";
     public const string SetupBlue = "#0D4F8B";

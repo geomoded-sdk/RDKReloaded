@@ -34,7 +34,9 @@ public sealed record Xbox360Composition(
     Xbox360TileViewport Viewport,
     IReadOnlyList<Xbox360DrawCommand> Commands,
     int VisibleTileCount,
-    bool GuideVisible);
+    bool GuideVisible,
+    int TransitionDurationMilliseconds,
+    bool ReducedMotion);
 
 /// <summary>
 /// Platform-neutral 720p composition for the native Xbox 360 renderer. It performs no I/O, no allocations of
@@ -46,6 +48,8 @@ public static class Xbox360Composer
     private static readonly Xbox360Color Background = Xbox360Color.FromHex(DesignTokens.Background);
     private static readonly Xbox360Color Surface = Xbox360Color.FromHex(DesignTokens.Surface);
     private static readonly Xbox360Color SurfaceRaised = Xbox360Color.FromHex(DesignTokens.SurfaceRaised);
+    private static readonly Xbox360Color HeroSurface = Xbox360Color.FromHex(DesignTokens.HeroSurface);
+    private static readonly Xbox360Color HeroLine = Xbox360Color.FromHex(DesignTokens.HeroLine);
     private static readonly Xbox360Color TextPrimary = Xbox360Color.FromHex(DesignTokens.TextPrimary);
     private static readonly Xbox360Color TextMuted = Xbox360Color.FromHex(DesignTokens.TextMuted);
     private static readonly Xbox360Color GuideSurface = Xbox360Color.FromHex(DesignTokens.GuideSurface);
@@ -55,7 +59,7 @@ public static class Xbox360Composer
         ArgumentNullException.ThrowIfNull(frame);
         var geometry = layout ?? Xbox360Layout.Create();
         var accent = Xbox360Color.FromHex(DesignTokens.AccentFor(frame.AccentName));
-        var commands = new List<Xbox360DrawCommand>(40);
+        var commands = new List<Xbox360DrawCommand>(52);
 
         commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.Clear, Full(geometry), Background, Role: "clear"));
 
@@ -65,18 +69,33 @@ public static class Xbox360Composer
         commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.Text, Inset(geometry.Navigation, 12), TextMuted,
             frame.SystemStatus, DesignTokens.CaptionSizeSp, "system-status"));
 
+        var hero = HeroRect(geometry);
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, hero, HeroSurface, Role: "hero-surface"));
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, new PixelRect(hero.X, hero.Y, 4, hero.Height), accent, Role: "hero-accent"));
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, new PixelRect(hero.X + 4, hero.Bottom - 1, hero.Width - 4, 1), HeroLine, Role: "hero-divider"));
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.Text, new PixelRect(hero.X + 24, hero.Y + 18, hero.Width - 48, 22), accent,
+            "RDK RELOADED · HOME SHELL", DesignTokens.CaptionSizeSp, "hero-kicker"));
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.Text, new PixelRect(hero.X + 24, hero.Y + 46, hero.Width - 48, 46), TextPrimary,
+            frame.HeroTitle ?? "RDK Reloaded", DesignTokens.TitleSizeSp, "hero-title"));
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.Text, new PixelRect(hero.X + 24, hero.Y + 94, hero.Width - 48, 30), TextMuted,
+            frame.HeroSubtitle ?? "Independent Xbox 360 homebrew dashboard", DesignTokens.SubtitleSizeSp, "hero-subtitle"));
+
         var cards = frame.Cards;
-        var viewport = Xbox360TileViewport.Create(cards.Count, frame.FocusIndex, geometry.VisibleTileCapacity);
-        var visible = Math.Min(Math.Max(0, cards.Count - viewport.FirstVisibleIndex), geometry.VisibleTileCapacity);
+        // The visual rail is intentionally one row: it keeps the hero dominant at both 720p and 1080p.
+        var railCapacity = geometry.VisibleColumns;
+        var viewport = Xbox360TileViewport.Create(cards.Count, frame.FocusIndex, railCapacity);
+        var visible = Math.Min(Math.Max(0, cards.Count - viewport.FirstVisibleIndex), railCapacity);
         for (var slot = 0; slot < visible; slot++)
         {
             var cardIndex = viewport.FirstVisibleIndex + slot;
-            var tile = geometry.TileAt(slot);
+            var tile = RailTileAt(geometry, hero, slot);
             var focused = cardIndex == viewport.FocusedIndex;
             commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, tile, focused ? accent : Surface,
                 Role: focused ? "tile-focus" : "tile"));
 
             var inner = Inset(tile, focused ? DesignTokens.FocusStroke : 1);
+            if (focused)
+                commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, tile, accent, Role: "focus-ring"));
             commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, inner, focused ? SurfaceRaised : Surface, Role: "tile-surface"));
 
             var text = Inset(inner, 10);
@@ -96,12 +115,15 @@ public static class Xbox360Composer
         if (frame.Guide.IsOpen)
             ComposeGuide(frame.Guide, geometry, accent, commands);
 
-        return new Xbox360Composition(geometry, viewport, commands, visible, frame.Guide.IsOpen);
+        return new Xbox360Composition(geometry, viewport, commands, visible, frame.Guide.IsOpen,
+            frame.ReducedMotion ? 0 : DesignTokens.MotionNormalMilliseconds, frame.ReducedMotion);
     }
 
     private static void ComposeGuide(GuideFrame guide, Xbox360DashboardLayout geometry, Xbox360Color accent, List<Xbox360DrawCommand> commands)
     {
         var panel = geometry.GuidePanel;
+        commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, new PixelRect(0, 0, panel.X, geometry.Height),
+            Xbox360Color.FromHex(DesignTokens.Scrim), Role: "guide-scrim"));
         commands.Add(new Xbox360DrawCommand(Xbox360DrawKind.FillRect, panel, GuideSurface, Role: "guide-panel"));
 
         var header = new PixelRect(panel.X + 12, panel.Y + 10, panel.Width - 24, DesignTokens.SubtitleSizeSp + 12);
@@ -129,6 +151,19 @@ public static class Xbox360Composer
     }
 
     private static PixelRect Full(Xbox360DashboardLayout layout) => new(0, 0, layout.Width, layout.Height);
+
+    private static PixelRect HeroRect(Xbox360DashboardLayout layout)
+    {
+        var height = Math.Min(140, Math.Max(96, layout.Content.Height / 3));
+        return new PixelRect(layout.Content.X, layout.Content.Y, layout.Content.Width, height);
+    }
+
+    private static PixelRect RailTileAt(Xbox360DashboardLayout layout, PixelRect hero, int slot)
+    {
+        var baseTile = layout.TileAt(slot);
+        var offset = Math.Min(32, Math.Max(8, layout.Content.Width / 36));
+        return new PixelRect(baseTile.X + offset, hero.Bottom + 22 + baseTile.Y - layout.Content.Y, baseTile.Width, baseTile.Height);
+    }
 
     private static PixelRect Inset(PixelRect rect, int amount) =>
         new(rect.X + amount, rect.Y + amount, Math.Max(0, rect.Width - amount * 2), Math.Max(0, rect.Height - amount * 2));

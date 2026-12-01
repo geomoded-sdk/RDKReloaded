@@ -11,6 +11,8 @@ static class Xbox360CompositionTests
         ("Xbox 360 composition scales across safe render sizes", CompositionScales),
         ("Xbox 360 composition covers every dashboard section", CompositionCoversSections),
         ("Xbox 360 composition renders every Guide tab", CompositionCoversGuideTabs),
+        ("Xbox 360 composition renders original hero rail and reduced-motion contract", CompositionHeroRailAndMotion),
+        ("Xbox 360 installer composition uses setup blue and explicit focus", InstallerCompositionSetup),
         ("Xbox 360 UI header matches the reference layout", UiHeaderMatchesLayout)
     ];
 
@@ -46,7 +48,8 @@ static class Xbox360CompositionTests
         var accent = Xbox360Color.FromHex(DesignTokens.AccentFor(dashboard.Frame.AccentName));
         var focus = composition.Commands.First(command => command.Role == "tile-focus");
         Assert(focus.Color == accent, "focus tile did not use the accent color");
-        Assert(focus.Rect == composition.Layout.TileAt(0), "focus tile did not map to the first slot");
+        Assert(focus.Rect.X > composition.Layout.Content.X && focus.Rect.Y > composition.Layout.Content.Y,
+            "focus tile did not map to the offset hero rail");
         Assert(composition.Commands.Count(command => command.Role == "tile-focus") == 1, "more than one tile was focused");
         return Task.CompletedTask;
     }
@@ -120,6 +123,35 @@ static class Xbox360CompositionTests
         Assert(header.Contains("\"SYSTEM INFORMATION\","), "ui header lost the system information label");
         Assert(header.Contains("static const char *const RDK_UI_GUIDE_TABS[]"), "ui header guide tabs missing");
         Assert(Xbox360UiData.ToCHeader(layout) == header, "ui header is not deterministic");
+        return Task.CompletedTask;
+    }
+
+    static Task CompositionHeroRailAndMotion()
+    {
+        var dashboard = new Dashboard();
+        var composition = Xbox360Composer.Compose(dashboard.Frame);
+        Assert(composition.Commands.Any(command => command.Role == "hero-surface"), "hero surface missing");
+        Assert(composition.Commands.Any(command => command.Role == "hero-title"), "hero typography missing");
+        Assert(composition.Commands.Any(command => command.Role == "focus-ring"), "focus ring missing");
+        var tile = composition.Commands.First(command => command.Role == "tile-focus");
+        Assert(tile.Rect.X > composition.Layout.Content.X && tile.Rect.Y > composition.Layout.Content.Y, "tile rail was not offset beneath hero");
+        for (var index = 0; index < 4; index++) dashboard.Handle(InputButton.Right);
+        dashboard.Handle(InputButton.Confirm);
+        var reduced = Xbox360Composer.Compose(dashboard.Frame);
+        Assert(reduced.ReducedMotion && reduced.TransitionDurationMilliseconds == 0, "reduced motion did not disable composition transition");
+        return Task.CompletedTask;
+    }
+
+    static Task InstallerCompositionSetup()
+    {
+        var installer = new InstallerExperience { VisualTransitionDuration = TimeSpan.Zero, DarkTransitionDuration = TimeSpan.Zero };
+        installer.Handle(InputButton.Confirm);
+        installer.Update(TimeSpan.Zero);
+        installer.Update(TimeSpan.Zero);
+        var projection = XboxInstallerPresentation.Project(installer.Frame);
+        var commands = XboxInstallerComposer.Compose(projection);
+        Assert(commands.Any(command => command.Role == "installer-surface" && command.Color == Xbox360Color.FromHex(DesignTokens.SetupBlue)), "setup surface is not blue");
+        Assert(commands.Any(command => command.Role == "installer-focus-ring"), "installer focus ring missing");
         return Task.CompletedTask;
     }
 

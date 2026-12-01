@@ -20,7 +20,7 @@ var tests = new (string Name, Func<Task> Execute)[]
     ("PC discovery identifies XEX2 candidates and safely caches them", HostDiscoveryScansAndCaches),
     ("settings persist through atomic replacement", SettingsPersist)
 };
-tests = [.. tests, .. PresentationTests.All, .. Xbox360CompositionTests.All];
+tests = [.. tests, .. PresentationTests.All, .. Xbox360CompositionTests.All, .. BootExperienceTests.All];
 var failures = 0;
 foreach (var test in tests)
 {

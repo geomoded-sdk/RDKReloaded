@@ -16,16 +16,14 @@
 #include "xsdk_discovery.h"
 #include "xsdk_launcher.h"
 #include "xsdk_preferences.h"
+#include "rdk_ui_data.h"
 
 enum {
 	RDK_BUFFERS = 2,
 	RDK_SWAP_INTERVAL = 1,
 	RDK_BEGIN_TIMEOUT_MS = 5000,
-	RDK_BACKGROUND_ARGB = 0xFF101112,
 };
 
-static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS", "SYSTEM" };
-static const char *const quick_items[] = { "HOME", "RECENT", "LIBRARY", "NOTIFICATIONS", "SETTINGS" };
 static RdkDiscoveryResult discovery;
 static char discovery_status[128];
 static RdkPreferences preferences;
@@ -46,40 +44,53 @@ static const char *collect_system_status(void)
 static void draw_library_rows(uint32_t selected)
 {
 	if (discovery.candidate_count == 0) {
-		xsdk_text_draw(64, 406, 1, 0xFF9EA7A8, "No XEX2 candidates loaded. Press A to scan configured locations.");
+		xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "No XEX2 candidates loaded. Press A to scan configured locations.");
 		return;
 	}
 	const uint32_t first = selected < 8 ? 0 : selected - 7;
 	for (uint32_t row = 0; row < 8 && first + row < discovery.candidate_count; ++row) {
 		const uint32_t index = first + row;
-		xsdk_text_draw(64, 406 + (int32_t)(row * 24), 1, index == selected ? 0xFF107C10 : 0xFFFFFFFF, discovery.candidates[index].path);
+		xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178 + (int32_t)(row * 24), 1, index == selected ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, discovery.candidates[index].path);
 	}
-	xsdk_text_draw(64, 606, 1, 0xFF9EA7A8, "XEX2 signature verified only; title type and launch support remain unverified.");
+	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_FOOTER_Y - 18, 1, RDK_UI_TEXT_MUTED, "XEX2 signature verified only; title type and launch support remain unverified.");
 }
 
 static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, uint32_t library_selected, int quick_menu, uint32_t quick_selected, int launch_armed, const char *status)
 {
+	/* The XSDK bootstrap currently has text primitives only. Keep this layout data-driven so a
+	 * future native FillRect adapter can mirror the host composition without changing state/input. */
 	xsdk_gpu_set_target(width, height);
-	xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
-	xsdk_text_draw(64, 116, 1, 0xFF9EA7A8, "NATIVE XEX DEVELOPMENT DASHBOARD");
-	for (uint32_t index = 0; index < sizeof sections / sizeof sections[0]; ++index)
-		xsdk_text_draw(64 + (int32_t)(index * 170), 192, 1, index == selected ? 0xFF107C10 : 0xFF9EA7A8, sections[index]);
-	xsdk_text_draw(64, 286, 1, 0xFFFFFFFF, sections[selected]);
-	xsdk_text_draw(64, 326, 1, 0xFF9EA7A8, status);
-		xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "Candidates are never treated as launchable until a verified adapter confirms it.");
+	xsdk_text_draw(RDK_UI_SAFE_X, RDK_UI_NAV_Y + 8, 2, RDK_UI_TEXT_PRIMARY, "RDK RELOADED");
+	xsdk_text_draw(RDK_UI_SAFE_X + 270, RDK_UI_NAV_Y + 18, 1, RDK_UI_TEXT_MUTED, "NATIVE XEX DEVELOPMENT DASHBOARD");
+	for (uint32_t index = 0; index < RDK_UI_SECTION_COUNT; ++index)
+		xsdk_text_draw(RDK_UI_SAFE_X + (int32_t)(index * 182), RDK_UI_NAV_Y + RDK_UI_NAV_H + 12, 1, index == selected ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_MUTED, RDK_UI_SECTIONS[index]);
+	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 18, 1, RDK_UI_ACCENT_GREEN, "RDK RELOADED · HOME SHELL");
+	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 48, 2, RDK_UI_TEXT_PRIMARY, RDK_UI_SECTIONS[selected]);
+	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 84, 1, RDK_UI_TEXT_MUTED, status);
+	xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 116, 1, RDK_UI_TEXT_MUTED, "Independent Xbox 360 homebrew dashboard. No system component is modified.");
+	if (selected == 0) {
+		xsdk_text_draw(RDK_UI_TILES[0].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_FOCUS_RING, "[ INSTALL EXPERIENCE ]");
+		xsdk_text_draw(RDK_UI_TILES[1].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ XEX LIBRARY ]");
+		xsdk_text_draw(RDK_UI_TILES[2].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ SAFE TOOLS ]");
+		xsdk_text_draw(RDK_UI_TILES[3].x + 12, RDK_UI_CONTENT_Y + 174, 1, RDK_UI_TEXT_PRIMARY, "[ SYSTEM STATUS ]");
+	}
 	if (selected == 1) draw_library_rows(library_selected);
+	if (selected == 2) xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "Application discovery is pending a verified title metadata adapter.");
+	if (selected == 3) xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "Safe XEX inspection is available from Library; patch writes require a documented adapter.");
+	if (selected == 4) xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "A toggles reduced motion and persists only this title's preferences.");
+	if (selected == 5) xsdk_text_draw(RDK_UI_CONTENT_X + 24, RDK_UI_CONTENT_Y + 178, 1, RDK_UI_TEXT_MUTED, "A reads supported system locale and game: storage capacity.");
 	if (quick_menu) {
-		xsdk_text_draw(768, 246, 1, 0xFF107C10, "QUICK MENU");
-		for (uint32_t index = 0; index < sizeof quick_items / sizeof quick_items[0]; ++index)
-			xsdk_text_draw(768, 286 + (int32_t)(index * 24), 1, index == quick_selected ? 0xFF107C10 : 0xFFFFFFFF, quick_items[index]);
-		xsdk_text_draw(768, 426, 1, 0xFF9EA7A8, "START or B closes");
+		xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 24, 1, RDK_UI_FOCUS_RING, "GUIDE · QUICK MENU");
+		for (uint32_t index = 0; index < RDK_UI_GUIDE_TAB_COUNT; ++index)
+			xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 66 + (int32_t)(index * 30), 1, index == quick_selected ? RDK_UI_FOCUS_RING : RDK_UI_TEXT_PRIMARY, RDK_UI_GUIDE_TABS[index]);
+		xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 230, 1, RDK_UI_TEXT_MUTED, "START or B closes");
 	}
 	if (launch_armed) {
-		xsdk_text_draw(768, 506, 1, 0xFFFFC000, "LAUNCH CONFIRMATION");
-		xsdk_text_draw(768, 530, 1, 0xFFFFFFFF, "A launches the selected XEX.");
-		xsdk_text_draw(768, 554, 1, 0xFF9EA7A8, "B or BACK cancels.");
+		xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 320, 1, RDK_UI_WARNING, "LAUNCH CONFIRMATION");
+		xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 344, 1, RDK_UI_TEXT_PRIMARY, "A launches the selected XEX.");
+		xsdk_text_draw(RDK_UI_GUIDE_X + 24, RDK_UI_GUIDE_Y + 368, 1, RDK_UI_TEXT_MUTED, "B or BACK cancels.");
 	}
-	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD Navigate  A Select  X Inspect  Y Arm launch  START Menu  BACK Exit");
+	xsdk_text_draw(RDK_UI_SAFE_X, RDK_UI_FOOTER_Y + 10, 1, RDK_UI_TEXT_MUTED, "D-PAD Navigate  A Select  X Inspect  Y Arm launch  START Guide  BACK Exit");
 }
 
 static int run_dashboard(uint32_t width, uint32_t height)
@@ -111,21 +122,21 @@ static int run_dashboard(uint32_t width, uint32_t height)
 		}
 		if (!launch_armed && pressed & INPUT_GAMEPAD_START) quick_menu = !quick_menu;
 		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_DPAD_UP)
-			quick_selected = quick_selected == 0 ? (uint32_t)(sizeof quick_items / sizeof quick_items[0] - 1) : quick_selected - 1;
+			quick_selected = quick_selected == 0 ? RDK_UI_GUIDE_TAB_COUNT - 1 : quick_selected - 1;
 		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_DPAD_DOWN)
-			quick_selected = (quick_selected + 1) % (sizeof quick_items / sizeof quick_items[0]);
+			quick_selected = (quick_selected + 1) % RDK_UI_GUIDE_TAB_COUNT;
 		if (!launch_armed && quick_menu && pressed & INPUT_GAMEPAD_A) {
 			quick_menu = 0;
 			if (quick_selected == 0) { selected = 0; status = "Quick Menu returned to Home."; }
 			else if (quick_selected == 1) { selected = 0; status = "Recent activity is unavailable until verified history is connected."; }
 			else if (quick_selected == 2) { selected = 1; status = "Quick Menu opened Library."; }
 			else if (quick_selected == 3) status = "No RDK Reloaded notifications are available.";
-			else { selected = 3; status = "Quick Menu opened Settings."; }
+			else { selected = 4; status = "Quick Menu opened Settings."; }
 		}
 		if (!quick_menu && !launch_armed && pressed & INPUT_GAMEPAD_DPAD_LEFT)
-			selected = selected == 0 ? (uint32_t)(sizeof sections / sizeof sections[0] - 1) : selected - 1;
+			selected = selected == 0 ? RDK_UI_SECTION_COUNT - 1 : selected - 1;
 		if (!quick_menu && !launch_armed && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
-			selected = (selected + 1) % (sizeof sections / sizeof sections[0]);
+			selected = (selected + 1) % RDK_UI_SECTION_COUNT;
 		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_UP && library_selected > 0)
 			library_selected--;
 		if (!quick_menu && !launch_armed && selected == 1 && pressed & INPUT_GAMEPAD_DPAD_DOWN && library_selected + 1 < discovery.candidate_count)
@@ -149,8 +160,9 @@ static int run_dashboard(uint32_t width, uint32_t height)
 				(void)snprintf(discovery_status, sizeof discovery_status, "Library scan: %u candidate(s), %u invalid .xex, %u entries examined.", (unsigned)discovery.candidate_count, (unsigned)discovery.invalid_xex, (unsigned)discovery.directory_entries_seen);
 				status = discovery_status;
 			}
-			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";
-			else if (selected == 3) {
+			else if (selected == 2) status = "Applications need a verified metadata adapter before launch is offered.";
+			else if (selected == 3) status = "Tools use safe inspection only until documented patch adapters are connected.";
+			else if (selected == 4) {
 			preferences.reduced_motion = preferences.reduced_motion ? 0 : 1;
 			preferences.selected_section = selected;
 			if (rdk_preferences_save("game:/rdk-reloaded.cfg", &preferences) == 0)
@@ -167,7 +179,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 		}
 
 		draw_dashboard(width, height, selected, library_selected, quick_menu, quick_selected, launch_armed, status);
-		xsdk_gpu_resolve(address, width, height, RDK_BACKGROUND_ARGB);
+		xsdk_gpu_resolve(address, width, height, RDK_UI_BACKGROUND);
 		xsdk_present_end();
 	}
 }

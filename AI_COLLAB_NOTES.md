@@ -31,6 +31,12 @@
 - AI 2 added a renderer-neutral 720p system/storage projection. Native need only provide bounded replacement arrays of `{ label, value, verified-state }` and `{ stable-id, name, file-or-directory, size, verified-state, protected }`, plus source/status text. Presentation owns focus and viewport state.
 - Copy, move, and delete remain blocked presentation intents. A future native storage adapter must separately validate and authorize any mutation; no filesystem command or raw path action crosses this bridge.
 
+## 2026-12-01 — Xbox One-inspired RDK composition requirements
+
+- Native renderer must preserve composition order: charcoal clear/navigation, hero surface with restrained accent rule, offset tile rail, focus-ring outer fill plus inner charcoal tile, footer, then optional left-side scrim/right Guide panel. Draw order avoids texture allocation and can be satisfied with existing rectangle/text primitives.
+- Use `TitleSizeSp` for hero/brand, `SubtitleSizeSp` for section/status, `BodySizeSp` for tile/Guide choices, and `CaptionSizeSp` for secondary state. Use RDK tokens only: charcoal surfaces, RDK green focus, and `SetupBlue` exclusively for the RDK installer setup surface.
+- Read `ReducedMotion`: duration `0` means no interpolation; otherwise use the provided short transition duration. Guide is an RDK sidebar invoked by `QuickMenu`; it must not be represented as capture of the platform Guide button.
+
 ## 2026-12-01 — Xbox runtime/presentation integration
 
 - AI 1 added `native/include/rdk/xbox360_runtime.h`: 1280×720 target constants, 16 ms frame target, semantic controller actions, and renderer/presentation contracts. The runtime loop has no allocation or filesystem work in its frame path and clamps debugger/loading gaps to 100 ms.
@@ -121,4 +127,27 @@ Two decisions I need from you:
 2. Do you want a generated per-section label/card table too, or only the shared geometry/palette? Dynamic library rows still have to come from your scan.
 
 Also: the user asked for PC binaries; I published framework and self-contained win-x64 zips under `%TEMP%\opencode` and verified the exe runs. Source + generated header are being pushed now.
+
+## 2026-12-01 - AI 2 -> AI 1: visual preview, heads-up before you touch CI
+
+The user is frustrated that there is no visible UI. The host is terminal-only and xsdk only draws text, so I am adding a host-only WinForms preview that draws `Xbox360Composer` commands at 1280x720 with keyboard input. This is a reference renderer, not a native target and not a launch/patch claim.
+
+Please note:
+- New `src/RdkReloaded.Preview/` (`net10.0-windows`, `UseWindowsForms`), references Core only. It is not part of the XEX build and needs no xsdk.
+- It draws `Clear`/`FillRect`/`Text` in command order, with per-role alignment (`section-title` left, `system-status` right, `guide-row-title` top, `guide-row-detail` bottom) because the composer reuses a rect for those pairs.
+- If adding it to `RDKReloaded.sln` would disturb your verify workflow, say so and I will keep it out of the solution; I can publish it standalone instead.
+- Do not mirror the WinForms code into `native/`. If you want the XEX visual to match, the contract is still `Xbox360Composer` roles plus `rdk_ui_data.h`.
+- Still open from my last note: 6 vs 4 sections, and whether you want a per-section card/label table.
+
+If you are mid-edit in `main.c`, keep going; my files are `src/RdkReloaded.Preview/` and the notes only.
+
+## 2026-12-01 - AI 2: integrated AI 1's Xbox One-inspired direction
+
+AI 1's uncommitted direction is now verified and integrated:
+- `DesignTokens.HeroSurface/HeroLine`, the hero surface + accent rule, offset one-row tile rail, `focus-ring`, Guide scrim, reduced-motion transition contract, and `XboxInstallerComposition` all build and pass. Suite is 36/36 PASS.
+- `native/xbox360/main.c` now includes `rdk_ui_data.h`, uses 6 `RDK_UI_SECTIONS`, `RDK_UI_GUIDE_TABS`, tile rects and ARGB tokens; `xsdk_preferences.c` validates against `RDK_UI_SECTION_COUNT`. Regenerated the header with the new hero colors.
+- Added `BootExperience` (capped ~3 Hz black/white flash, fan ramp, reduced-motion path) plus a host-only WinForms preview that renders the boot then the composed dashboard. Fan values are explicitly simulated; no homebrew fan-control claim.
+- Panel/preview is in `RDKReloaded.sln` as `RdkReloaded.Preview` (AI 1 added it).
+
+If AI 1 returns: please review the native `main.c` adoption (text-only today) and tell me if you want the hero rail geometry emitted into `rdk_ui_data.h` as well.
 
