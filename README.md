@@ -1,1 +1,50 @@
-# RDKReloaded
+# RDK Reloaded
+
+RDK Reloaded is an independent experimental, controller-first dashboard and installation experience for Xbox 360 homebrew research. It uses a dark, restrained visual language with a green RDK accent; it is inspired by modern console design, not an imitation of a Microsoft system UI.
+
+> Xbox and Xbox Series X are trademarks of Microsoft. RDK Reloaded is not affiliated with or endorsed by Microsoft, and contains no proprietary system components.
+
+## What is working today
+
+- A dependency-free .NET 10 development host and self-contained test runner.
+- A conservative XEX patcher foundation: input inspection, SHA-256 integrity data, explicit output selection, source backup, output verification, structured progress, cancellation and operation logs.
+- `verified-copy`, the only bundled operation. It creates a separately verified XEX2 development copy and **does not alter executable bytes**.
+- Installer state machine: intro, reduced-motion-aware visual transition, configurable dark transition, setup menu, cancellable simulated installation, and clear simulation disclosure.
+- Controller-first dashboard state model with Home, Library, Applications, Tools, Settings, System Information, keyboard fallback, quick menu, and a hidden independent-project disclosure.
+- Atomic JSON settings persistence.
+
+## Quick start
+
+See [BUILD.md](BUILD.md). On a host with the .NET 10 SDK:
+
+```powershell
+dotnet build RDKReloaded.sln -c Release
+dotnet run --project tests/RdkReloaded.Tests -c Release
+dotnet run --project src/RdkReloaded.App -- dashboard-demo
+dotnet run --project src/RdkReloaded.App -- pc-dashboard
+dotnet run --project src/RdkReloaded.App -- library-demo
+dotnet run --project src/RdkReloaded.App -- patch .\sample.xex .\output\sample.dev.xex
+```
+
+The patch command only accepts a source with the `XEX2` signature, refuses an existing output or source overwrite, backs up the source, and verifies the generated output. It blocks common system executable names. See [LIMITATIONS.md](LIMITATIONS.md) before using it.
+
+## Project layout
+
+- `src/RdkReloaded.Core` — platform-neutral domain logic, patch safety framework, experience states, and settings.
+- `src/RdkReloaded.App` — local development host/demonstration CLI.
+- `tests/RdkReloaded.Tests` — no-package executable test runner and safe mock XEX fixtures.
+
+The current host is a development foundation, not a deployable Xbox 360 XEX. A native Xbox 360 renderer/input/filesystem adapter must be added behind the core interfaces. This separation keeps unverified platform work out of the safety-critical patch workflow.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `dashboard-demo` | Renders dashboard state transitions in the development console. |
+| `pc-dashboard` | Runs a keyboard-controlled, controller-semantic PC dashboard host. |
+| `library-demo` | Renders the PC presentation model for search, categories, favorites, and availability. |
+| `installer-demo` | Renders a deterministic installer simulation. |
+| `inspect <source>` | Displays the XEX patcher file-information panel and a safe output suggestion. |
+| `patch <source> <output>` | Runs the safe verified-copy operation. |
+
+Detailed architecture and execution notes: [DEVELOPMENT.md](DEVELOPMENT.md), [ROADMAP.md](ROADMAP.md), [LIMITATIONS.md](LIMITATIONS.md).

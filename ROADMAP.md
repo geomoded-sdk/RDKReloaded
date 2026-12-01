@@ -1,0 +1,32 @@
+# Roadmap
+
+Updated 2026-11-30 after repository reconnaissance.
+
+## Discovery
+
+The initial repository contained only a 13-byte `README.md`; there were no source files, XEX files, project files, build scripts, assets, controller code, graphics renderer, installer logic, TODOs, or SDK configuration. No Xbox 360 SDK/toolchain was found. On the latest verification pass, the active shell also had no discoverable .NET host/SDK, CMake, or C++ compiler.
+
+## Completed foundation
+
+- [x] Dependency-free solution, development executable, and regression test runner.
+- [x] Safe XEX2 input inspection and modular patch-operation contracts.
+- [x] Verified-copy operation with source backup, unique-output enforcement, integrity verification, progress and logs.
+- [x] Dashboard navigation and quick-menu state model with keyboard fallback.
+- [x] Cinematic installer state model with reduced-motion support, configurable timings, cancellation, and explicit simulation status.
+- [x] Settings persistence and required project documentation.
+- [x] Windows CI definition that builds and runs the dependency-free regression harness when a .NET SDK is available.
+- [x] Separate C++ native-runtime core with adapter contracts, storage discovery, conservative XEX identification, caching, metadata/cover association, file-management boundary, plugin lifecycle, and native regression tests.
+- [x] Controller-first PC dashboard host with an original Guide, library search/category/favorites presentation, explicit unavailable states, and keyboard fallback.
+
+## Next priorities
+
+1. Obtain and document a legitimate Xbox 360 homebrew build/runtime environment.
+2. Implement a platform renderer that consumes `DashboardFrame` and `InstallerFrame` with 360-safe fonts, texture budgets, and frame pacing.
+3. Implement an `IStorageProvider`, secure persisted library cache, and supported controller adapter on documented target APIs.
+4. Validate application launch behavior through a target-specific `IApplicationLauncher`; retain the fallback if Guide cannot be captured.
+5. Add documented patch modules only against non-critical, version-locked fixtures with output verification.
+6. Profile memory, allocations, rendering time, and input latency on target hardware.
+
+## Explicitly not complete
+
+There is not yet a native dashboard renderer, deployable XEX, hardware controller integration, real installation operation, content enumeration, or byte-mutating XEX patch module. These are intentionally not represented as complete.
