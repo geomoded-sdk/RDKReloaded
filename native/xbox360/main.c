@@ -17,14 +17,54 @@ enum {
 	RDK_BACKGROUND_ARGB = 0xFF101112,
 };
 
+static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS" };
+
+static void draw_dashboard(uint32_t width, uint32_t height, uint32_t selected, int quick_menu, const char *status)
+{
+	xsdk_gpu_set_target(width, height);
+	xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
+	xsdk_text_draw(64, 116, 1, 0xFF9EA7A8, "NATIVE XEX DEVELOPMENT DASHBOARD");
+	for (uint32_t index = 0; index < sizeof sections / sizeof sections[0]; ++index)
+		xsdk_text_draw(64 + (int32_t)(index * 170), 192, 1, index == selected ? 0xFF107C10 : 0xFF9EA7A8, sections[index]);
+	xsdk_text_draw(64, 286, 1, 0xFFFFFFFF, sections[selected]);
+	xsdk_text_draw(64, 326, 1, 0xFF9EA7A8, status);
+	xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "Content is shown only after a verified storage adapter supplies it.");
+	if (quick_menu) {
+		xsdk_text_draw(768, 246, 1, 0xFF107C10, "QUICK MENU");
+		xsdk_text_draw(768, 286, 1, 0xFFFFFFFF, "HOME");
+		xsdk_text_draw(768, 306, 1, 0xFF9EA7A8, "RECENT\nLIBRARY\nNOTIFICATIONS\nSETTINGS");
+		xsdk_text_draw(768, 426, 1, 0xFF9EA7A8, "START or B closes");
+	}
+	xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "D-PAD  Navigate     A  Select     START  Quick Menu     BACK  Exit");
+}
+
 static int run_dashboard(uint32_t width, uint32_t height)
 {
+	uint32_t selected = 0;
+	uint16_t previous_buttons = 0;
+	int quick_menu = 0;
+	const char *status = "Native runtime is active. Select a section to inspect its adapter state.";
 	for (;;) {
 		INPUT_STATE input = { 0 };
 		const uint32_t input_status = XamInputGetState(0, 0, &input);
-		if (input_status == ERROR_SUCCESS && input.gamepad.buttons & INPUT_GAMEPAD_BACK)
-			return 0;
-
+		const uint16_t buttons = input_status == ERROR_SUCCESS ? input.gamepad.buttons : 0;
+		const uint16_t pressed = buttons & (uint16_t)~previous_buttons;
+		previous_buttons = buttons;
+		if (pressed & INPUT_GAMEPAD_BACK) {
+			if (quick_menu) quick_menu = 0;
+			else return 0;
+		}
+		if (pressed & INPUT_GAMEPAD_START) quick_menu = !quick_menu;
+		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_LEFT)
+			selected = selected == 0 ? (uint32_t)(sizeof sections / sizeof sections[0] - 1) : selected - 1;
+		if (!quick_menu && pressed & INPUT_GAMEPAD_DPAD_RIGHT)
+			selected = (selected + 1) % (sizeof sections / sizeof sections[0]);
+		if (!quick_menu && pressed & INPUT_GAMEPAD_A) {
+			if (selected == 0) status = "Home is ready. Native tiles are intentionally incremental.";
+			else if (selected == 1) status = "Library waits for verified XEX2 discovery results.";
+			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";
+			else status = "Settings persist only dashboard preferences through a future adapter.";
+		}
 		uint32_t address = 0;
 		const NTSTATUS begin = xsdk_present_begin(&address, RDK_BEGIN_TIMEOUT_MS);
 		if (!NT_SUCCESS(begin)) {
@@ -32,16 +72,7 @@ static int run_dashboard(uint32_t width, uint32_t height)
 			return 1;
 		}
 
-		// Static strings and xsdk's bitmap font keep the first dashboard surface allocation-free per frame.
-		xsdk_gpu_set_target(width, height);
-		xsdk_text_draw(64, 56, 2, 0xFFFFFFFF, "RDK RELOADED");
-		xsdk_text_draw(64, 116, 1, 0xFF9EA7A8, "NATIVE XEX DEVELOPMENT DASHBOARD");
-		xsdk_text_draw(64, 192, 1, 0xFF107C10, "HOME");
-		xsdk_text_draw(164, 192, 1, 0xFF9EA7A8, "LIBRARY     APPLICATIONS     TOOLS     SETTINGS");
-		xsdk_text_draw(64, 286, 1, 0xFFFFFFFF, "RDK Reloaded native runtime is active.");
-		xsdk_text_draw(64, 326, 1, 0xFF9EA7A8, "Storage discovery and title launching remain unavailable");
-		xsdk_text_draw(64, 346, 1, 0xFF9EA7A8, "until a verified platform adapter is connected.");
-		xsdk_text_draw(64, 640, 1, 0xFF9EA7A8, "BACK  Exit development title");
+		draw_dashboard(width, height, selected, quick_menu, status);
 		xsdk_gpu_resolve(address, width, height, RDK_BACKGROUND_ARGB);
 		xsdk_present_end();
 	}
