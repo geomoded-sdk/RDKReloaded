@@ -4,12 +4,14 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <sys/statvfs.h>
 
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/present.h"
 #include "xsdk/text.h"
+#include "xsdk/system.h"
 
 #include "xsdk_discovery.h"
 #include "xsdk_preferences.h"
@@ -21,11 +23,24 @@ enum {
 	RDK_BACKGROUND_ARGB = 0xFF101112,
 };
 
-static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS" };
+static const char *const sections[] = { "HOME", "LIBRARY", "TOOLS", "SETTINGS", "SYSTEM" };
 static const char *const quick_items[] = { "HOME", "RECENT", "LIBRARY", "NOTIFICATIONS", "SETTINGS" };
 static RdkDiscoveryResult discovery;
 static char discovery_status[128];
 static RdkPreferences preferences;
+
+static const char *collect_system_status(void)
+{
+	static char system_status[128];
+	struct statvfs volume;
+	if (statvfs("game:/", &volume) != 0) {
+		(void)snprintf(system_status, sizeof system_status, "Language %u, country %u. game: storage unavailable.", (unsigned)xsdk_system_language(), (unsigned)xsdk_system_country());
+		return system_status;
+	}
+	const unsigned long long available_kib = (unsigned long long)volume.f_bavail * (unsigned long long)volume.f_frsize / 1024ULL;
+	(void)snprintf(system_status, sizeof system_status, "Language %u, country %u. game: %llu KiB available.", (unsigned)xsdk_system_language(), (unsigned)xsdk_system_country(), available_kib);
+	return system_status;
+}
 
 static void draw_library_rows(uint32_t selected)
 {
@@ -109,13 +124,14 @@ static int run_dashboard(uint32_t width, uint32_t height)
 				status = discovery_status;
 			}
 			else if (selected == 2) status = "Tools are unavailable until their native adapters are connected.";
-		else {
+			else if (selected == 3) {
 			preferences.reduced_motion = preferences.reduced_motion ? 0 : 1;
 			preferences.selected_section = selected;
 			if (rdk_preferences_save("game:/rdk-reloaded.cfg", &preferences) == 0)
 				status = preferences.reduced_motion ? "Reduced motion enabled and saved." : "Reduced motion disabled and saved.";
 			else status = "Could not save dashboard preferences; no system setting changed.";
 		}
+			else status = collect_system_status();
 		}
 		uint32_t address = 0;
 		const NTSTATUS begin = xsdk_present_begin(&address, RDK_BEGIN_TIMEOUT_MS);

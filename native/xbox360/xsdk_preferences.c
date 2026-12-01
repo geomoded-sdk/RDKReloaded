@@ -37,7 +37,7 @@ int rdk_preferences_load(const char *path, RdkPreferences *preferences)
 		const unsigned long value = strtoul(equals + 1, NULL, 10);
 		if (strcmp(line, "schema") == 0) parsed.schema_version = (uint32_t)value;
 		else if (strcmp(line, "reduced_motion") == 0) parsed.reduced_motion = value ? 1 : 0;
-		else if (strcmp(line, "selected_section") == 0 && value < 4) parsed.selected_section = (uint32_t)value;
+		else if (strcmp(line, "selected_section") == 0 && value < 5) parsed.selected_section = (uint32_t)value;
 	}
 	if (fclose(file) != 0 || parsed.schema_version != RDK_PREFERENCES_SCHEMA) { errno = EINVAL; return -1; }
 	*preferences = parsed;
@@ -46,7 +46,7 @@ int rdk_preferences_load(const char *path, RdkPreferences *preferences)
 
 int rdk_preferences_save(const char *path, const RdkPreferences *preferences)
 {
-	if (!path || !preferences || preferences->schema_version != RDK_PREFERENCES_SCHEMA || preferences->selected_section >= 4) { errno = EINVAL; return -1; }
+	if (!path || !preferences || preferences->schema_version != RDK_PREFERENCES_SCHEMA || preferences->selected_section >= 5) { errno = EINVAL; return -1; }
 	char temporary[RDK_PATH_BYTES];
 	const int length = snprintf(temporary, sizeof temporary, "%s.tmp", path);
 	if (length < 0 || (size_t)length >= sizeof temporary) { errno = ENAMETOOLONG; return -1; }

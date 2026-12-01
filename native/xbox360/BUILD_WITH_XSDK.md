@@ -38,6 +38,8 @@ Missing drives/paths are skipped. The current bootstrap limits recursion to eigh
 
 Selecting **SETTINGS** then pressing **A** toggles the dashboard-owned reduced-motion preference. It is saved as `game:/rdk-reloaded.cfg` through a temporary file and rename. The file holds only RDK Reloaded UI preferences; it never modifies a console, firmware, display, or account setting.
 
+Selecting **SYSTEM** then pressing **A** displays the xsdk-reported console language/country and available `game:/` capacity. A missing/unavailable mount is explicitly reported as unavailable; no firmware, thermal, account, or proprietary system value is queried.
+
 ## Launch safety
 
 The XEX contains a verified xsdk launch adapter, but the current UI does **not** invoke it. The adapter accepts only a selected discovery candidate after an explicit confirmation flow is implemented, blocks common critical system executable names, and uses `xsdk_launch()` with no launch data. It is deliberately dormant until controller confirmation, return-path handling and target-console validation are added.
